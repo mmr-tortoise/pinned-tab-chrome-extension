@@ -160,17 +160,19 @@ function fixedGroup(group, session, tabs) {
   const actions = isBuiltInGroup(group.id) ? [] : [moreButton(group.id, groupName(group))];
   // 折りたたんだグループのピンでも、右クリックメニューから編集するときは見せる。
   const isCollapsed = collapsed.has(group.id) && !group.pins.some((pin) => pin.id === menu.id);
-  const count = group.pins.length;
+  const pins = group.pins.map((pin) => ({ pin, tab: tabs.find((t) => t.id === tabIdOfPin(session, pin.id)) }));
+  const awake = pins.filter(({ tab }) => isAwake(tab)).length;
+  const label = plural("groupWithCount", pins.length, groupName(group), awake);
   const fold = keyed(
     `fold-${group.id}`,
     button("", () => toggleGroup(group.id, isCollapsed), {
       className: "fold",
       ariaExpanded: String(!isCollapsed),
-      ariaLabel: plural("groupWithCount", count, groupName(group)),
+      ariaLabel: label,
+      title: label,
     }),
   );
-  fold.append(...groupLabel(group));
-  if (isCollapsed) fold.append(el("span", { className: "count", textContent: String(count) }));
+  fold.append(...groupLabel(group), el("span", { className: awake > 0 ? "count awake" : "count", textContent: `${awake}/${pins.length}` }));
   const section = el("section", {}, groupHeader([fold], ...actions));
   if (menu.id === group.id) {
     section.append(
@@ -178,15 +180,14 @@ function fixedGroup(group, session, tabs) {
     );
   }
   if (isCollapsed) return section;
-  for (const pin of group.pins) {
-    const tab = tabs.find((t) => t.id === tabIdOfPin(session, pin.id));
-    section.append(...pinRow(pin, tab));
-  }
+  for (const { pin, tab } of pins) section.append(...pinRow(pin, tab));
   return section;
 }
 
+const isAwake = (tab) => Boolean(tab) && !isSuspended(tab);
+
 function pinRow(pin, tab) {
-  const awake = Boolean(tab) && !isSuspended(tab);
+  const awake = isAwake(tab);
   const open = async () => {
     const { error } = await send("openPin", { pinId: pin.id, windowId });
     if (!error) window.close();

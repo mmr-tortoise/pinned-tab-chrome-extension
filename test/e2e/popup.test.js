@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { launch, openFixedGroup, startSite } from "./chrome.js";
+import { launch, listTabs, openFixedGroup, startSite, until } from "./chrome.js";
+
+/** url を開いているピンを閉じ、休止中になるまで待つ。 */
+async function suspendByClosing(chrome, url) {
+  const { id } = (await listTabs(chrome)).find((tab) => tab.url === url);
+  await chrome.run((id) => globalThis.chrome.tabs.remove(id), id);
+  await until(async () => !(await listTabs(chrome)).some((tab) => tab.url === url), "ピンの休止");
+}
 
 test("ポップアップの一覧を折りたたむと、開き直してもそのまま残る", { timeout: 30000 }, async (t) => {
   const site = await startSite();
@@ -41,11 +48,14 @@ test("ポップアップの一覧を折りたたむと、開き直してもそ�
 
   const before = await saved();
   site.requests.length = 0;
-  assert.deepEqual(await openPopup(), ["仕事", "pin1", "pin2", "開発", "pin3"]);
-  assert.deepEqual(await openPopup("仕事"), ["仕事2", "開発", "pin3"], "折りたたむと、ピンの数だけを示す");
-  assert.deepEqual(await openPopup(), ["仕事2", "開発", "pin3"], "開き直しても、折りたたんだまま");
+  assert.deepEqual(await openPopup(), ["仕事2/2", "pin1", "pin2", "開発1/1", "pin3"], "起動中の数とピンの数を示す");
+  assert.deepEqual(await openPopup("仕事"), ["仕事2/2", "開発1/1", "pin3"], "折りたたむと、見出しだけになる");
+  assert.deepEqual(await openPopup(), ["仕事2/2", "開発1/1", "pin3"], "開き直しても、折りたたんだまま");
   assert.deepEqual(await saved(), before, "構成と、タブの並びのグループの開閉は変わらない");
-  assert.deepEqual(await openPopup("仕事"), ["仕事", "pin1", "pin2", "開発", "pin3"], "もう一度押すと開く");
+  assert.deepEqual(await openPopup("仕事"), ["仕事2/2", "pin1", "pin2", "開発1/1", "pin3"], "もう一度押すと開く");
+
+  for (const path of ["/pin1", "/pin3"]) await suspendByClosing(chrome, site.origin + path);
+  assert.deepEqual(await openPopup("仕事"), ["仕事1/2", "開発0/1", "pin3"], "休止中のピンは、起動中の数に入れない");
   assert.deepEqual(site.requests, []);
 });
 
