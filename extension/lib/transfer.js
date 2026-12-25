@@ -1,9 +1,8 @@
 // 構成のエクスポートとインポート。Chrome API を呼ばない純粋関数だけを置く。
 
-import { addGroup, isBuiltInGroup, isSuspendMinutes, normalizeUrl, PINNED_GROUP_ID, UNGROUPED_GROUP_ID } from "./config.js";
+import { addGroup, COLORS, isBuiltInGroup, isSuspendMinutes, normalizeUrl, PINNED_GROUP_ID, UNGROUPED_GROUP_ID } from "./config.js";
 
 const VERSION = 1;
-const COLORS = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
 
 /** エクスポートする形にする。内部 ID は含めない。 */
 export function exportConfig(config) {

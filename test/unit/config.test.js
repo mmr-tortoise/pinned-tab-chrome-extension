@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createGroup, findPin, isRegistrableUrl, normalizeUrl } from "../../extension/lib/config.js";
+import {
+  COLORS,
+  createGroup,
+  findPin,
+  isRegistrableUrl,
+  normalizeUrl,
+  pickColor,
+} from "../../extension/lib/config.js";
 
 test("登録できる URL", () => {
   for (const url of ["https://a.test/", "http://a.test/x", "chrome://settings/", "file:///tmp/a.html"]) {
@@ -53,4 +60,11 @@ test("入力された URL は、https:// を補い、登録できなければ nu
   for (const input of ["", "  ", "chrome://newtab", "javascript:alert(1)", "chrome-extension://abc/x.html", "a b"]) {
     assert.equal(normalizeUrl(input), null, input);
   }
+});
+
+test("新しい固定グループの色は、使っている固定グループが一番少ない色にする", () => {
+  const withColors = (...colors) => ({ groups: colors.map((color) => ({ color })) });
+  assert.equal(pickColor(withColors(null, null)), "grey");
+  assert.equal(pickColor(withColors(null, "grey", "red", null)), "blue");
+  assert.equal(pickColor(withColors(...COLORS, "grey", "blue")), "red");
 });

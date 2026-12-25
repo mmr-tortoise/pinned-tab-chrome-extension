@@ -58,7 +58,7 @@ test("右クリックメニューからの依頼で、折りたたんだグル�
   });
   await openFixedGroup(chrome, "仕事", [`${site.origin}/pin1`, `${site.origin}/pin2`]);
   // Chrome のメニューは画面なしでは押せない。項目があることと、選んだ後のポップアップの動きを確かめる。
-  await chrome.run(() => globalThis.chrome.contextMenus.update("rename-pin", { enabled: true }));
+  await chrome.run(() => globalThis.chrome.contextMenus.update("edit-pin", { enabled: true }));
   const pinId = await chrome.run(async () => {
     const { local, session } = globalThis.chrome.storage;
     const group = (await local.get("config")).config.groups.find((g) => g.title === "仕事");
@@ -71,23 +71,23 @@ test("右クリックメニューからの依頼で、折りたたんだグル�
       while (!get()) await new Promise((resolve) => setTimeout(resolve, 20));
       return get();
     };
-    const input = /** @type {HTMLInputElement} */ (await until(() => document.querySelector("form input")));
+    const input = /** @type {HTMLInputElement} */ (await until(() => document.querySelector("#groups form input")));
     const before = { value: input.value, focused: document.activeElement === input };
     input.value = "資料";
     input.form.requestSubmit();
-    await until(() => !document.querySelector("form"));
+    await until(() => !document.querySelector("#groups form"));
     return { ...before, pinsAfter: document.querySelectorAll(".pin").length };
   });
   assert.deepEqual(edited, { value: "題名 /pin2", focused: true, pinsAfter: 0 }, "保存すると、また折りたたむ");
   const pins = await chrome.run(async () => (await globalThis.chrome.storage.local.get("config")).config.groups.find((g) => g.title === "仕事").pins);
   assert.equal(pins.find((pin) => pin.id === pinId).title, "資料");
 
-  await chrome.run(() => globalThis.chrome.storage.session.set({ popupRequest: { pinId: null } }));
+  await chrome.run(() => globalThis.chrome.storage.session.set({ popupRequest: { message: "このタブはピンではありません" } }));
   const messageAfter = () =>
     chrome.runInPopup(async () => {
       while (!document.querySelector(".fold")) await new Promise((resolve) => setTimeout(resolve, 20));
       return document.getElementById("message").textContent;
     });
-  assert.match(await messageAfter(), /ピンではない/);
+  assert.equal(await messageAfter(), "このタブはピンではありません");
   assert.equal(await messageAfter(), "", "依頼は 1 回だけ使う");
 });

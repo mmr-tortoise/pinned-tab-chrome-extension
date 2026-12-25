@@ -10,7 +10,7 @@
   <body>
     <main id="groups"></main>
     <p id="hint" hidden>
-      ピンにしたタブは、閉じても残ります。タブを右クリックして「固定」を選ぶか、下のボタンで登録してください。「タブを新しいグループに追加」で作ったグループは、ここから固定グループにできます。
+      ピンにしたタブは、閉じても残ります。タブを右クリックして「固定グループ」のメニューから選ぶか、下のボタンで登録してください。
     </p>
     <p id="message" role="status"></p>
     <footer id="undo" hidden>
@@ -22,8 +22,17 @@
       <button type="button" id="close-cancel">やめる</button>
       <button type="button" id="close-ok">閉じる</button>
     </footer>
+    <form id="new-group" hidden>
+      <label><span></span><input placeholder="名前（なくてもよい）"></label>
+      <p role="alert"></p>
+      <div>
+        <button type="button">やめる</button>
+        <button>作る</button>
+      </div>
+    </form>
     <footer id="actions">
       <button type="button" id="register-tab" hidden>今のタブをピンにする</button>
+      <button type="button" id="open-new-group" hidden></button>
       <button type="button" id="close-normal" hidden>通常タブをすべて閉じる</button>
       <button type="button" id="suspend-all" hidden>今すぐすべて休止</button>
       <button type="button" id="settings">設定</button>
