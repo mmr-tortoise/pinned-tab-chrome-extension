@@ -31,6 +31,11 @@ const CLOSE_NORMAL = "close-normal";
 /** 開いているメニューの対象（ピンか固定グループの ID、または CLOSE_NORMAL）と、編集中か。 */
 let menu = { id: null, editing: false };
 
+/** @type {{ popupCollapsed?: string[] }} */
+const { popupCollapsed = [] } = await chrome.storage.local.get("popupCollapsed");
+/** 一覧で折りたたんでいるグループの ID。ポップアップの見た目だけの状態なので、構成には含めない。 */
+const collapsed = new Set(popupCollapsed);
+
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -53,6 +58,14 @@ function openMenu(id, editing = false) {
   menu = menu.id === id && menu.editing === editing ? { id: null, editing: false } : { id, editing };
   message.textContent = "";
   void render(true);
+}
+
+function toggleGroup(id) {
+  if (!collapsed.delete(id)) collapsed.add(id);
+  menu = { id: null, editing: false };
+  message.textContent = "";
+  void chrome.storage.local.set({ popupCollapsed: [...collapsed] });
+  void render();
 }
 
 /** 描き直す。opened は、メニューか編集欄を開いた直後か。 */
@@ -98,11 +111,15 @@ async function render(opened = false) {
   if (session.undo) undo.querySelector("span").textContent = session.undo.message;
 }
 
-function groupHeader({ title, color }, ...actions) {
+const groupName = ({ title }) => title || "名前のないグループ";
+
+function groupLabel(group) {
   const mark = el("span", { className: "color" });
-  mark.style.setProperty("--group", GROUP_COLORS[color] ?? GROUP_COLORS.grey);
-  return el("div", { className: "row" }, mark, el("h2", { textContent: title || "名前のないグループ" }), ...actions);
+  mark.style.setProperty("--group", GROUP_COLORS[group.color] ?? GROUP_COLORS.grey);
+  return [mark, el("span", { className: "name", textContent: groupName(group) })];
 }
+
+const groupHeader = (heading, ...actions) => el("div", { className: "row" }, el("h2", {}, ...heading), ...actions);
 
 /** 描き直しの前後で、同じものだと見分けるための印を付ける。 */
 function keyed(key, node) {
@@ -116,12 +133,25 @@ const moreButton = (id, name) =>
 function fixedGroup(group, session, tabs) {
   // 固定タブとグループなしのピンは、Chrome のグループではないので、まとめて外す操作は出さない。
   const actions = isBuiltInGroup(group.id) ? [] : [moreButton(group.id, group.title)];
-  const section = el("section", {}, groupHeader(group, ...actions));
+  const isCollapsed = collapsed.has(group.id);
+  const count = group.pins.length;
+  const fold = keyed(
+    `fold-${group.id}`,
+    button("", () => toggleGroup(group.id), {
+      className: "fold",
+      ariaExpanded: String(!isCollapsed),
+      ariaLabel: `${groupName(group)}（${count} 件）`,
+    }),
+  );
+  fold.append(...groupLabel(group));
+  if (isCollapsed) fold.append(el("span", { className: "count", textContent: String(count) }));
+  const section = el("section", {}, groupHeader([fold], ...actions));
   if (menu.id === group.id) {
     section.append(
       keyed(group.id, el("div", { className: "menu" }, button("登録を外す", () => send("unregisterGroup", { groupId: group.id })))),
     );
   }
+  if (isCollapsed) return section;
   for (const pin of group.pins) {
     const tab = tabs.find((t) => t.id === tabIdOfPin(session, pin.id));
     section.append(...pinRow(pin, tab));
@@ -190,7 +220,7 @@ function otherGroup(group) {
     const { excluded } = await send("registerGroup", { groupId: group.id });
     if (excluded > 0) message.textContent = `登録できないタブ ${excluded} 件を、グループの外へ出しました。`;
   };
-  return el("section", {}, groupHeader(group, button("固定グループにする", register, { className: "register" })));
+  return el("section", {}, groupHeader(groupLabel(group), button("固定グループにする", register, { className: "register" })));
 }
 
 undo.querySelector("button").onclick = () => send("undo", { windowId });

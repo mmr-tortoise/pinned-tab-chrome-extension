@@ -57,13 +57,53 @@ section + section {
 }
 
 h2 {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: 13px;
   font-weight: 600;
+}
+
+.name {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 押せる範囲を行の左端まで広げ、色の印の位置は変えない。 */
+.fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  margin-left: -8px;
+  padding: 0 8px;
+}
+
+.fold::after {
+  flex: none;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+  content: "";
+}
+
+.fold[aria-expanded="false"]::after {
+  transform: rotate(-45deg);
+}
+
+.count {
+  flex: none;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .row {
