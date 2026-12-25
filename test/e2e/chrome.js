@@ -52,7 +52,8 @@ export async function startSite() {
     }
     requests.push(req.url);
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    res.end(`<!doctype html><title>題名 ${req.url}</title>
+    const title = req.url.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    res.end(`<!doctype html><title>題名 ${title}</title>
       <a href="/child1" target="_blank">1</a><a href="/child2" target="_blank">2</a><input>
       ${req.url.startsWith("/guarded") ? '<script>addEventListener("beforeunload", (e) => e.preventDefault())</script>' : ""}`);
   });
