@@ -276,7 +276,7 @@ test/
 docs/design.md
 ```
 
-素の JavaScript（ES Modules）で書き、実行時の依存ライブラリもビルドもなしにする。
+素の JavaScript（ES Modules）で書き、実行時の依存ライブラリもビルドもなしにする。ESLint と TypeScript は開発時の検査だけに使う。
 
 `manifest.json` には `key` を入れ、拡張の ID を固定する。固定しないと、フォルダを移動しただけで ID が変わり、休止中のタブと保存データが使えなくなる。
 
@@ -371,6 +371,8 @@ docs/design.md
 
 ## 11. テスト
 
+- **静的解析:** ESLint で、外部への通信と `storage.sync` の使用、`await` の付け忘れを検出する。TypeScript で、構成と状態の項目名、Chrome API の使い方を検査する（JSDoc で型を書き、変換はしない）。
+- **CI:** GitHub Actions で、静的解析と単体テストを実行する。E2E テストは macOS の Chrome を使うため、手元で実行する。
 - **単体テスト:** 照合（引き継ぎ、不足、余分、順序のずれ）と、構成の検証。Chrome なしで動かす。
 - **E2E テスト:** Chrome for Testing で次の 8 つを確かめる。ほかは単体テストと手動確認で見る。
   - 閉じると休止して残る

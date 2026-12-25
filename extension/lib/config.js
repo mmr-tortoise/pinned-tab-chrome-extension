@@ -1,6 +1,13 @@
 // 構成（固定グループとピン）の検証、変換、保存。
 // chrome を使うのは loadConfig と saveConfig だけで、ほかは純粋関数。
 
+/**
+ * @typedef {{ id: string, title: string, url: string, keepAwake: boolean }} Pin
+ * @typedef {{ id: string, title: string, color: `${chrome.tabGroups.Color}` | null, collapsed: boolean, pins: Pin[] }} Group
+ *   color が null なのは、Chrome のタブグループではない並び（isBuiltInGroup）だけ
+ * @typedef {{ version: 1, settings: { suspendAfterMinutes: number }, groups: Group[] }} Config
+ */
+
 const NEW_TAB_HOSTS = new Set(["newtab", "new-tab-page"]);
 
 /** Chrome 標準の固定タブの並びを、固定グループと同じように扱うための ID。構成の先頭に必ず 1 つある。 */
@@ -15,6 +22,7 @@ const builtInGroup = (id, title) => ({ id, title, color: null, collapsed: false,
 const pinnedGroup = () => builtInGroup(PINNED_GROUP_ID, "固定タブ");
 const ungroupedGroup = () => builtInGroup(UNGROUPED_GROUP_ID, "グループなし");
 
+/** @returns {Config} */
 export const emptyConfig = () => ({
   version: 1,
   settings: { suspendAfterMinutes: 30 },
@@ -75,11 +83,14 @@ export function findPin(config, pinId) {
   return null;
 }
 
+/** @returns {Promise<Config>} */
 export async function loadConfig() {
+  /** @type {{ config?: Config }} */
   const { config = emptyConfig() } = await chrome.storage.local.get("config");
   if (!config.groups.some((g) => g.id === PINNED_GROUP_ID)) config.groups.unshift(pinnedGroup());
   if (!config.groups.some((g) => g.id === UNGROUPED_GROUP_ID)) config.groups.push(ungroupedGroup());
   return config;
 }
 
+/** @param {Config} config */
 export const saveConfig = (config) => chrome.storage.local.set({ config });

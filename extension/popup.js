@@ -47,7 +47,7 @@ async function send(type, params = {}) {
 function openMenu(id, editing = false) {
   menu = menu.id === id && menu.editing === editing ? { id: null, editing: false } : { id, editing };
   message.textContent = "";
-  render(true);
+  void render(true);
 }
 
 /** 描き直す。opened は、メニューか編集欄を開いた直後か。 */
@@ -67,9 +67,9 @@ async function render(opened = false) {
     ...others.map((group) => otherGroup(group)),
   ];
   // 描き直しても、キーボードの操作位置を保つ。メニューの中にいたなら、それを開いた「⋯」に戻す。
-  const focused = main.contains(document.activeElement) && document.activeElement.closest("[data-key]")?.dataset.key;
+  const focused = main.contains(document.activeElement) && document.activeElement.closest("[data-key]")?.getAttribute("data-key");
   main.replaceChildren(...sections);
-  if (focused) [...main.querySelectorAll("button[data-key]")].find((b) => b.dataset.key === focused)?.focus();
+  if (focused) [...main.querySelectorAll("button")].find((b) => b.dataset.key === focused)?.focus();
   const panel = main.querySelector(".menu, form");
   if (opened && panel) {
     panel.classList.add("opened");
@@ -198,7 +198,7 @@ suspendAll.onclick = async () => {
 
 // 編集中は、入力が消えないよう描き直さない。
 chrome.storage.onChanged.addListener(() => {
-  if (!menu.editing) render();
+  if (!menu.editing) void render();
 });
 
 await render();

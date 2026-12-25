@@ -89,13 +89,18 @@ macOS の Chrome 159 で動作を確認しています。Chrome ウェブスト�
 
 ## 開発
 
-素の JavaScript だけで書いてあり、ビルドも依存ライブラリもありません。テストには Node.js を使います。
+素の JavaScript だけで書いてあり、ビルドも、拡張が使うライブラリもありません。検査とテストには Node.js を使います。
 
 ```sh
+npm install           # 初回だけ。ESLint と TypeScript（型検査のみ）を入れる
+npm run lint          # ESLint
+npm run typecheck     # JavaScript のまま型を検査する
 npm test              # 単体テスト
 npm run e2e:install   # 初回だけ。テスト用の Chrome を取得する
 npm run e2e           # テスト用の Chrome で動作を確かめる
 npm run try           # テスト用の Chrome を開いて、手で試す
 ```
+
+main へのプッシュとプルリクエストでは、GitHub Actions が `lint`、`typecheck`、`npm test` を実行します。E2E テストは macOS 用なので、手元で実行します。
 
 仕様と、Chrome の挙動の検証結果は [docs/design.md](docs/design.md)、用語は [GLOSSARY.md](GLOSSARY.md) にあります。

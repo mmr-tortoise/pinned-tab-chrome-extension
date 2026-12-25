@@ -107,7 +107,9 @@ chrome.windows.onCreated.addListener(() => run(() => {}), { windowTypes: ["norma
 chrome.windows.onRemoved.addListener(() => run(onWindowClosed), { windowTypes: ["normal"] });
 
 // Service Worker が動き出すたびに作り直すと、いつまでも鳴らないことがある。無いときだけ作る。
-chrome.alarms.get(IDLE_ALARM).then((alarm) => alarm ?? chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 1 }));
+void chrome.alarms.get(IDLE_ALARM).then(async (alarm) => {
+  if (!alarm) await chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 1 });
+});
 chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === IDLE_ALARM) run(suspendIdlePins);
 });
@@ -468,7 +470,7 @@ function release(items) {
   for (const { pin, tabId } of items) {
     if (pin.keepAwake) chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {});
   }
-  releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
+  void releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
 }
 
 function keepUndo(session, config, message, whole = false) {
@@ -515,6 +517,7 @@ async function applyConfig(session, next, windowId) {
 
 // --- ポップアップと設定ページからの操作 ---
 
+/** @type {Record<string, (session: import("./lib/session.js").Session, params: any) => Promise<object | void>>} */
 const operations = {
   /** 登録できないタブは外へ出し、その件数を返す。 */
   async registerGroup(session, { groupId }) {
@@ -669,7 +672,7 @@ const operations = {
     const config = await loadConfig();
     const items = Object.entries(session.tabs).map(([tabId, { pinId }]) => ({ tabId: Number(tabId), url: findPin(config, pinId)?.pin.url }));
     // 終わったら、休止しているかどうかを session に記録し直す。
-    releasePlaceholders(items.filter(({ url }) => url)).then(() => run(suspendIdlePins));
+    void releasePlaceholders(items.filter(({ url }) => url)).then(() => run(suspendIdlePins));
   },
 
   async openPin(session, { pinId, windowId }) {

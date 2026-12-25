@@ -1,2 +1,5 @@
 .chrome-for-testing/
+.claude/skills/
+skills-lock.json
+node_modules/
 .DS_Store

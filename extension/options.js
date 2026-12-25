@@ -8,6 +8,7 @@ const POLL_MS = 300;
 // 1 件の読み込みは 10 秒で打ち切られる。それより長く減らなければ、進んでいないとみなす。
 const STALL_MS = 15000;
 
+/** @type {(id: string) => any} 入力欄やボタンなど、要素の種類は問わない */
 const $ = (id) => document.getElementById(id);
 const { id: windowId } = await chrome.windows.getCurrent();
 
@@ -141,7 +142,7 @@ $("release").onclick = async () => {
 };
 
 chrome.storage.onChanged.addListener(() => {
-  if (document.activeElement !== minutes) showMinutes();
+  if (document.activeElement !== minutes) void showMinutes();
 });
 
 await showMinutes();

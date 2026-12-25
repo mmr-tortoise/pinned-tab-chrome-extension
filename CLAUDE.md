@@ -6,6 +6,7 @@ Chrome のタブグループ、固定タブ、区切りより上のタブを、�
 
 **現状:** 設計書 12 章のすべてを実装済み。使い方と制限は [README.md](README.md) にあり、画面や動きを変えたら合わせて直す。拡張を無効化、削除すると、休止中のピンのタブは閉じられるか、開けなくなる。先に設定ページで元のページへ戻す。
 
+- 静的解析: 初回だけ `npm install`、以後は `npm run lint`（ESLint）と `npm run typecheck`（JavaScript のまま型検査）
 - 単体テスト: `npm test`
 - E2E テスト: 初回だけ `npm run e2e:install`（Chrome for Testing を `.chrome-for-testing/` に取得）、以後は `npm run e2e`
 - 手動確認: `npm run try`（使い捨てのプロファイルで Chrome for Testing を開く。終了した後、続きから起動し直せる）
@@ -17,7 +18,7 @@ Chrome のタブグループ、固定タブ、区切りより上のタブを、�
 - **`storage.sync` を使わない。** Chrome の同期で外部に出るため、`storage.local` と `storage.session` だけを使う。
 - **権限を増やさない。** `tabs`、`tabGroups`、`storage`、`alarms`、`favicon` のみ。`host_permissions` と content script は使わない。増やす必要が出たら、先にユーザーに確認する。
 - **作業中のタブを遷移させない。** `tabs.update` で URL を変えてよいのは、ピンと、拡張が作った代替ページや区切りだけ。
-- **実行時の依存ライブラリとビルド工程を入れない。** 素の JavaScript（ES Modules）で書く。
+- **実行時の依存ライブラリとビルド工程を入れない。** 素の JavaScript（ES Modules）で書く。`package.json` の `devDependencies` は検査用で、`extension/` から読み込まない。
 - スペース管理や独自のタブ一覧など、設計書の「やらないこと」を足さない。
 
 ## Chrome の挙動で間違えやすい点
