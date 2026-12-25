@@ -12,6 +12,7 @@ import {
   isSuspendMinutes,
   loadConfig,
   normalizeUrl,
+  pickColor,
   PINNED_GROUP_ID,
   saveConfig,
   UNGROUPED_GROUP_ID,
@@ -61,7 +62,6 @@ const SYNC_DELAY_MS = 200;
 // Chrome の起動時、復元中のタブが増えなくなるのを確かめる間隔。
 const RESTORE_CHECK_MS = 200;
 const IDLE_ALARM = "idle";
-const RENAME_PIN = "rename-pin";
 
 let queue = Promise.resolve();
 
@@ -109,20 +109,78 @@ async function openPopup(windowId, retries = 20) {
 }
 
 /**
- * ポップアップを開き、タブのピンの編集欄を出す。ピンではないタブなら、そのことを伝える。
- * @param {chrome.tabs.Tab} tab
+ * ポップアップを開き、request の内容を見せる。
+ * @param {{ pinId?: string, newGroup?: number[], message?: string }} request
+ *   pinId は編集欄を開くピン、newGroup は新しい固定グループに入れるタブの ID、message は伝える文
  */
-async function openPinEditor({ id, windowId }) {
-  const pinId = (await run((session) => session.tabs[id]?.pinId)) ?? null;
-  await chrome.storage.session.set({ popupRequest: { pinId } });
+async function showInPopup(windowId, request) {
+  await chrome.storage.session.set({ popupRequest: request });
   try {
     await chrome.windows.update(windowId, { focused: true });
     await openPopup(windowId);
   } catch (error) {
-    // 残しておくと、次にアイコンから開いたときに編集欄が出てしまう。
+    // 残しておくと、次にアイコンから開いたときに出てしまう。
     await chrome.storage.session.remove("popupRequest");
     console.error(error);
   }
+}
+
+const pinIdOfTab = (session, tabId) => {
+  const pinId = session.tabs[tabId]?.pinId;
+  if (!pinId) throw new Error("このタブはピンではありません");
+  return pinId;
+};
+
+/**
+ * タブの右クリックメニュー。選ばれるまでどのタブか分からないので、どの項目もすべてのタブに出る。
+ * select は、右クリックしたタブと対象のタブを受け取り、ポップアップに見せるもの（showInPopup の request）があれば返す。
+ */
+const MENU = [
+  {
+    id: "toggle-pins",
+    title: "ピンにする / 登録を外す",
+    select: (session, tabId, tabIds) => operations.togglePins(session, { tabId, tabIds }),
+  },
+  {
+    id: "toggle-group",
+    title: "グループを固定グループにする / 登録を外す",
+    select: (session, tabId) => operations.toggleGroup(session, { tabId }),
+  },
+  {
+    id: "new-group",
+    title: "新しい固定グループに入れる…",
+    select: async (session, _tabId, tabIds) => {
+      await pickRegistrable(session, tabIds);
+      return { newGroup: tabIds };
+    },
+  },
+  {
+    id: "edit-pin",
+    title: "ピンの名前と URL を変更…",
+    select: async (session, tabId) => ({ pinId: pinIdOfTab(session, tabId) }),
+  },
+  {
+    id: "use-current-page",
+    title: "今のページを元のページにする",
+    select: async (session, tabId) => {
+      await operations.useCurrentPage(session, { pinId: pinIdOfTab(session, tabId) });
+      return { message: "今のページを、このピンの元のページにしました。" };
+    },
+  },
+];
+
+async function onMenuClicked(itemId, tabId, windowId) {
+  const item = MENU.find(({ id }) => id === itemId);
+  const request = await run(async (session) => {
+    try {
+      // 選んでいるタブの 1 つを右クリックしたら、Chrome の項目と同じく、選んでいるタブすべてを対象にする。
+      const selected = (await chrome.tabs.query({ windowId, highlighted: true })).map((t) => t.id);
+      return await item.select(session, tabId, selected.includes(tabId) ? selected : [tabId]);
+    } catch (error) {
+      return { message: error.message };
+    }
+  });
+  if (request) await showInPopup(windowId, request);
 }
 
 // --- イベント ---
@@ -143,13 +201,13 @@ chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === IDLE_ALARM) run(suspendIdlePins);
 });
 
-// タブの右クリックメニュー。項目は Chrome が保存するので、拡張を入れたときと更新したときだけ作る。
+// 右クリックメニューの項目は Chrome が保存するので、拡張を入れたときと更新したときだけ作る。
 chrome.runtime.onInstalled.addListener(async () => {
   await chrome.contextMenus.removeAll();
-  chrome.contextMenus.create({ id: RENAME_PIN, title: "ピンの名前を変更", contexts: ["tab"] });
+  for (const { id, title } of MENU) chrome.contextMenus.create({ id, title, contexts: ["tab"] });
 });
 chrome.contextMenus.onClicked.addListener(({ menuItemId }, tab) => {
-  if (menuItemId === RENAME_PIN && tab) void openPinEditor(tab);
+  if (tab) void onMenuClicked(menuItemId, tab.id, tab.windowId);
 });
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
@@ -486,9 +544,7 @@ async function syncStrip(session) {
   const tabs = withAreas(allTabs, session).filter((t) => session.tabs[t.id] || !arriving.has(t.id));
   const next = readStrip(config, session, tabs, await chrome.tabGroups.query({}));
   if (next.removed.length > 0) {
-    const [{ pin }] = next.removed;
-    const what = next.removed.length === 1 ? `「${pin.title}」` : `${next.removed.length} 件のピン`;
-    keepUndo(session, config, `登録を外しました: ${what}`);
+    keepUndo(session, config, unregisteredMessage(next.removed.map(({ pin }) => pin)));
   }
   session.tabs = next.tabs;
   session.groups = next.groups;
@@ -515,6 +571,8 @@ function release(items) {
   }
   void releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
 }
+
+const unregisteredMessage = (pins) => `登録を外しました: ${pins.length === 1 ? `「${pins[0].title}」` : `${pins.length} 件のピン`}`;
 
 function keepUndo(session, config, message, whole = false) {
   session.undo = { config: structuredClone(config), message, whole };
@@ -560,9 +618,62 @@ async function applyConfig(session, next, windowId) {
 
 // --- ポップアップと設定ページからの操作 ---
 
+/** 登録できるタブ（すでにピンのものを含む）と、登録できないタブがあったときに伝える文を返す。1 つも無ければ失敗する。 */
+async function pickRegistrable(session, tabIds) {
+  const all = (await Promise.all(tabIds.map(getTab))).filter(Boolean);
+  const tabs = all.filter((t) => session.tabs[t.id] || isRegistrableUrl(t.url));
+  if (tabs.length === 0) throw new Error("このページは登録できません");
+  const rest = all.length - tabs.length;
+  return { tabs, message: rest > 0 ? `登録できないタブ ${rest} 件は、そのままにしました。` : undefined };
+}
+
+/** タブを、グループなしのピンにする。ピンのあるウィンドウの外にあれば、そこへ移す。 */
+async function registerTabs(session, tabIds) {
+  const { tabs, message } = await pickRegistrable(session, tabIds);
+  const config = await loadConfig();
+  const windowId = hasPins(config) ? session.windowId : tabs[0].windowId;
+  const { pins } = config.groups.find((g) => g.id === UNGROUPED_GROUP_ID);
+  for (const tab of tabs) {
+    const pin = createPin(tab);
+    pins.push(pin);
+    session.tabs[tab.id] = { pinId: pin.id, url: tab.url };
+  }
+  await saveConfig(config);
+  await fillPins(config, session, windowId);
+  if (message) return { message };
+}
+
+/** ピンの登録を外し、タブを通常タブの並びへ出す。 */
+async function unregisterPins(session, pinIds) {
+  const config = await loadConfig();
+  const pins = pinIds.map((id) => findPin(config, id)?.pin).filter(Boolean);
+  if (pins.length === 0) return;
+  keepUndo(session, config, unregisteredMessage(pins));
+  for (const group of config.groups) group.pins = group.pins.filter((p) => !pins.includes(p));
+  dropEmptyGroups(config, session);
+  await saveConfig(config);
+
+  const removed = [];
+  for (const pin of pins) {
+    const tab = await getTab(tabIdOfPin(session, pin.id));
+    if (!tab) continue;
+    delete session.tabs[tab.id];
+    await moveOut(session, tab);
+    removed.push({ pin, tabId: tab.id });
+  }
+  await placeGroups(config, session);
+  release(removed);
+}
+
+/** ピンが無くなった固定グループを、構成から除く。 */
+function dropEmptyGroups(config, session) {
+  for (const { id, pins } of config.groups) if (pins.length === 0 && !isBuiltInGroup(id)) delete session.groups[id];
+  config.groups = config.groups.filter((g) => g.pins.length > 0 || isBuiltInGroup(g.id));
+}
+
 /** @type {Record<string, (session: import("./lib/session.js").Session, params: any) => Promise<object | void>>} */
 const operations = {
-  /** 登録できないタブは外へ出し、その件数を返す。 */
+  /** 登録できないタブは外へ出し、その件数を伝える。 */
   async registerGroup(session, { groupId }) {
     if (Object.values(session.groups).includes(groupId)) throw new Error("このグループは登録済みです");
     const chromeGroup = await chrome.tabGroups.get(groupId);
@@ -583,21 +694,47 @@ const operations = {
 
     for (const tab of excluded) await moveOut(session, tab);
     await fillPins(config, session, windowId);
-    return { excluded: excluded.length };
+    if (excluded.length > 0) return { message: `登録できないタブ ${excluded.length} 件を、グループの外へ出しました。` };
   },
 
-  /** タブを、グループなしのピンにする。ピンのあるウィンドウの外にあれば、そこへ移す。 */
   async registerTab(session, { tabId }) {
-    const tab = await chrome.tabs.get(tabId);
     if (session.tabs[tabId]) throw new Error("このタブは登録済みです");
-    if (!isRegistrableUrl(tab.url)) throw new Error("このページは登録できません");
+    return registerTabs(session, [tabId]);
+  },
+
+  /** tabId のタブがピンなら、tabIds のピンの登録を外す。ピンでなければ、tabIds のタブをピンにする。 */
+  async togglePins(session, { tabId, tabIds }) {
+    if (!session.tabs[tabId]) return registerTabs(session, tabIds.filter((id) => !session.tabs[id]));
+    await unregisterPins(session, tabIds.filter((id) => session.tabs[id]).map((id) => session.tabs[id].pinId));
+  },
+
+  /** タブの入っているグループを、固定グループにする。固定グループなら、登録を外す。 */
+  async toggleGroup(session, { tabId }) {
+    const { groupId } = await chrome.tabs.get(tabId);
+    if (groupId === NO_GROUP) throw new Error("このタブはグループに入っていません");
+    const fixedId = Object.keys(session.groups).find((id) => session.groups[id] === groupId);
+    if (!fixedId) return operations.registerGroup(session, { groupId });
+    await operations.unregisterGroup(session, { groupId: fixedId });
+  },
+
+  /** タブを入れた、新しい固定グループを作る。タブがピンなら、登録を保ったまま移す。 */
+  async createFixedGroup(session, { tabIds, title }) {
+    const { tabs, message } = await pickRegistrable(session, tabIds);
     const config = await loadConfig();
-    const windowId = hasPins(config) ? session.windowId : tab.windowId;
-    const pin = createPin(tab);
-    config.groups.find((g) => g.id === UNGROUPED_GROUP_ID).pins.push(pin);
+    const windowId = hasPins(config) ? session.windowId : tabs[0].windowId;
+    const group = createGroup({ title: title.replace(/\s+/g, " ").trim(), color: pickColor(config), collapsed: false }, []);
+    for (const tab of tabs) {
+      const found = findPin(config, session.tabs[tab.id]?.pinId);
+      const pin = found?.pin ?? createPin(tab);
+      if (found) found.group.pins = found.group.pins.filter((p) => p !== pin);
+      else session.tabs[tab.id] = { pinId: pin.id, url: tab.url };
+      group.pins.push(pin);
+    }
+    dropEmptyGroups(config, session);
+    addGroup(config, group);
     await saveConfig(config);
-    session.tabs[tabId] = { pinId: pin.id, url: tab.url };
     await fillPins(config, session, windowId);
+    if (message) return { message };
   },
 
   async unregisterGroup(session, { groupId }) {
@@ -615,26 +752,7 @@ const operations = {
     await placeGroups(config, session);
   },
 
-  async unregisterPin(session, { pinId }) {
-    const config = await loadConfig();
-    const found = findPin(config, pinId);
-    if (!found) return;
-    const { group, pin } = found;
-    keepUndo(session, config, `登録を外しました: 「${pin.title}」`);
-    group.pins = group.pins.filter((p) => p !== pin);
-    if (group.pins.length === 0 && !isBuiltInGroup(group.id)) {
-      config.groups = config.groups.filter((g) => g !== group);
-      delete session.groups[group.id];
-    }
-    await saveConfig(config);
-
-    const tab = await getTab(tabIdOfPin(session, pinId));
-    if (!tab) return;
-    delete session.tabs[tab.id];
-    await moveOut(session, tab);
-    await placeGroups(config, session);
-    release([{ pin, tabId: tab.id }]);
-  },
+  unregisterPin: (session, { pinId }) => unregisterPins(session, [pinId]),
 
   async undo(session, { windowId }) {
     if (!session.undo) return;

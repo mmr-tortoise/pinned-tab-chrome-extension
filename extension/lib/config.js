@@ -8,6 +8,9 @@
  * @typedef {{ version: 1, settings: { suspendAfterMinutes: number }, groups: Group[] }} Config
  */
 
+/** Chrome のタブグループで使える色。 */
+export const COLORS = /** @type {const} */ (["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"]);
+
 const NEW_TAB_HOSTS = new Set(["newtab", "new-tab-page"]);
 
 /** Chrome 標準の固定タブの並びを、固定グループと同じように扱うための ID。構成の先頭に必ず 1 つある。 */
@@ -67,6 +70,12 @@ export function createGroup({ title = "", color, collapsed }, tabs, newId = () =
     collapsed,
     pins: tabs.map((tab) => createPin(tab, newId)),
   };
+}
+
+/** 新しい固定グループの色。見分けやすいよう、使っている固定グループが一番少ない色にする。 */
+export function pickColor(config) {
+  const uses = (color) => config.groups.filter((g) => g.color === color).length;
+  return COLORS.reduce((best, color) => (uses(color) < uses(best) ? color : best));
 }
 
 /** 固定グループを、グループなしのピンの並びの直前に加える。 */

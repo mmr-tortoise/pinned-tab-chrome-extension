@@ -27,8 +27,14 @@ const closeNormal = document.getElementById("close-normal");
 const closeConfirm = document.getElementById("close-confirm");
 /** 通常タブを閉じる前の確認も、メニューの 1 つとして扱う。ほかのメニューを開けば消える。 */
 const CLOSE_NORMAL = "close-normal";
+const newGroup = /** @type {HTMLFormElement} */ (document.getElementById("new-group"));
+const openNewGroup = document.getElementById("open-new-group");
+/** 固定グループを作る欄も、メニューの 1 つとして扱う。 */
+const NEW_GROUP = "new-group";
+/** 新しい固定グループに入れるタブの ID。 */
+let newGroupTabs = [];
 
-/** 開いているメニューの対象（ピンか固定グループの ID、または CLOSE_NORMAL）と、編集中か。 */
+/** 開いているメニューの対象（ピンか固定グループの ID、CLOSE_NORMAL、NEW_GROUP のどれか）と、編集中か。 */
 let menu = { id: null, editing: false };
 
 /** @type {{ popupCollapsed?: string[] }} */
@@ -48,7 +54,7 @@ async function send(type, params = {}) {
   const result = await chrome.runtime.sendMessage({ type, ...params });
   // 編集中に失敗したら、入力を残して直せるようにする。
   if (result.error && menu.editing) return result;
-  message.textContent = result.error ?? "";
+  message.textContent = result.error ?? result.message ?? "";
   menu = { id: null, editing: false };
   await render();
   return result;
@@ -102,6 +108,21 @@ async function render(opened = false) {
   const activeTab = tabs.find((t) => t.active && t.windowId === windowId);
   registerTab.hidden = !activeTab || activeTab.pinned || Boolean(session.tabs[activeTab.id]) || !isRegistrableUrl(activeTab.url);
   registerTab.onclick = () => send("registerTab", { tabId: activeTab.id });
+  const selected = tabs.filter((t) => t.highlighted && t.windowId === windowId);
+  openNewGroup.hidden = !selected.some((t) => session.tabs[t.id] || isRegistrableUrl(t.url));
+  openNewGroup.textContent = selected.length > 1 ? `選んだタブ ${selected.length} 件で固定グループを作る` : "今のタブで固定グループを作る";
+  openNewGroup.onclick = () => {
+    newGroupTabs = selected.map((t) => t.id);
+    openMenu(NEW_GROUP, true);
+  };
+  newGroup.hidden = menu.id !== NEW_GROUP;
+  if (opened && !newGroup.hidden) {
+    const { length: count } = newGroupTabs;
+    newGroup.querySelector("span").textContent = `新しい固定グループの名前${count > 1 ? `（タブ ${count} 件）` : ""}`;
+    newGroup.querySelector("p").textContent = "";
+    newGroup.reset();
+    newGroup.querySelector("input").focus();
+  }
   suspendAll.hidden = !hasPins(config);
   const { length } = normalTabs(tabs.filter((t) => t.windowId === windowId), session);
   closeNormal.hidden = length === 0;
@@ -218,14 +239,21 @@ function editForm(pin) {
 }
 
 function otherGroup(group) {
-  const register = async () => {
-    const { excluded } = await send("registerGroup", { groupId: group.id });
-    if (excluded > 0) message.textContent = `登録できないタブ ${excluded} 件を、グループの外へ出しました。`;
-  };
+  const register = () => send("registerGroup", { groupId: group.id });
   return el("section", {}, groupHeader(groupLabel(group), button("固定グループにする", register, { className: "register" })));
 }
 
 undo.querySelector("button").onclick = () => send("undo", { windowId });
+
+newGroup.onsubmit = async (event) => {
+  event.preventDefault();
+  const { error } = await send("createFixedGroup", { tabIds: newGroupTabs, title: newGroup.querySelector("input").value });
+  newGroup.querySelector("p").textContent = error ?? "";
+};
+newGroup.querySelector("button").onclick = () => {
+  openMenu(null);
+  openNewGroup.focus();
+};
 
 closeNormal.onclick = () => openMenu(CLOSE_NORMAL);
 document.getElementById("close-cancel").onclick = () => {
@@ -253,12 +281,14 @@ chrome.storage.onChanged.addListener(() => {
   if (!menu.editing) void render();
 });
 
-// タブの右クリックメニューから開かれたときは、そのピンの編集欄を出す。
-/** @type {{ popupRequest?: { pinId: string | null } }} */
+// タブの右クリックメニューから開かれたときは、頼まれたもの（background.js の showInPopup）を出す。
+/** @type {{ popupRequest?: { pinId?: string, newGroup?: number[], message?: string } }} */
 const { popupRequest } = await chrome.storage.session.get("popupRequest");
 if (popupRequest) {
   await chrome.storage.session.remove("popupRequest");
-  if (popupRequest.pinId) menu = { id: popupRequest.pinId, editing: true };
-  else message.textContent = "このタブはピンではないので、名前を変えられません。";
+  newGroupTabs = popupRequest.newGroup ?? [];
+  const id = popupRequest.pinId ?? (popupRequest.newGroup ? NEW_GROUP : null);
+  menu = { id, editing: id !== null };
+  message.textContent = popupRequest.message ?? "";
 }
 await render(menu.editing);

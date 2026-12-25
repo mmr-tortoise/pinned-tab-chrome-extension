@@ -266,6 +266,13 @@ footer button {
   font-weight: 600;
 }
 
+#new-group {
+  margin: 8px 0 0;
+  padding: 8px 8px 0;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+}
+
 #close-confirm {
   gap: 4px;
 }
@@ -282,6 +289,7 @@ footer button {
 
 /* 1 行に 1 つずつ置き、最後の行に「今すぐすべて休止」と「設定」を並べる。 */
 #register-tab,
+#open-new-group,
 #close-normal {
   width: 100%;
   text-align: left;
