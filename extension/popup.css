@@ -104,6 +104,18 @@ h2 {
   flex: none;
   color: var(--muted);
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 起動中のピンがあるグループは、折りたたんでいても、一覧の ● と同じ色の印で分かるようにする。 */
+.count.awake::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--awake);
+  content: "";
 }
 
 .row {

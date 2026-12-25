@@ -45,6 +45,8 @@ There are three places for pins. All of them are at the start of the tab strip, 
 
 Tabs opened from links in a pin don't become pins. They open right after the divider.
 
+Each group in the popup shows how many of its pins are loaded: `2/12` means 2 of 12 pins are loaded and using memory.
+
 If the list in the popup gets long, click a group's name to fold it. It stays folded the next time you open the popup. This does not collapse the group in the tab strip.
 
 The `⋯` button in the popup also has these:
