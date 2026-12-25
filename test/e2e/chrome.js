@@ -10,7 +10,10 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const CHROME_DIR = join(ROOT, ".chrome-for-testing");
-const BINARY = "chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
+const IS_MAC = process.platform === "darwin";
+const BINARY = IS_MAC ? "chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" : "chrome-linux*/chrome";
+// Ubuntu は、決まった場所に入れた Chrome 以外にサンドボックスを使わせない。開くのは手元のサーバーだけなので切る。
+const OS_ARGS = IS_MAC ? ["--use-mock-keychain"] : ["--no-sandbox", "--password-store=basic"];
 
 /** manifest.json の key から決まる拡張の ID。 */
 const EXTENSION_ID = createHash("sha256")
@@ -117,7 +120,7 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
       "--remote-debugging-port=0",
       "--no-first-run",
       "--no-default-browser-check",
-      "--use-mock-keychain",
+      ...OS_ARGS,
       ...args,
       ...urls,
     ],

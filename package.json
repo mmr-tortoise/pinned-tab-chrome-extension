@@ -2,9 +2,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "lint": "oxlint",
+    "typecheck": "tsc",
     "test": "node --test 'test/unit/*.test.js'",
     "e2e:install": "node test/e2e/install-chrome.js",
     "e2e": "node --test --test-concurrency=1 'test/e2e/*.test.js'",
     "try": "node test/e2e/try.js"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2"
   }
 }

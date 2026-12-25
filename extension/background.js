@@ -107,7 +107,9 @@ chrome.windows.onCreated.addListener(() => run(() => {}), { windowTypes: ["norma
 chrome.windows.onRemoved.addListener(() => run(onWindowClosed), { windowTypes: ["normal"] });
 
 // Service Worker が動き出すたびに作り直すと、いつまでも鳴らないことがある。無いときだけ作る。
-chrome.alarms.get(IDLE_ALARM).then((alarm) => alarm ?? chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 1 }));
+void chrome.alarms.get(IDLE_ALARM).then(async (alarm) => {
+  if (!alarm) await chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 1 });
+});
 chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === IDLE_ALARM) run(suspendIdlePins);
 });
@@ -147,8 +149,12 @@ chrome.tabs.onRemoved.addListener((tabId, { windowId, isWindowClosing }) => {
   run((session) => onTabClosed(session, tabId, windowId, isWindowClosing));
 });
 
+// 作られたが、onTabCreated がまだ済んでいないタブの ID。順番待ちの処理と一緒に失われてよいので、保存しない。
+const arriving = new Set();
 chrome.tabs.onCreated.addListener((tab) => {
-  run((session) => onTabCreated(session, tab));
+  const settle = () => arriving.delete(tab.id);
+  arriving.add(tab.id);
+  run((session) => onTabCreated(session, tab)).then(settle, settle);
 });
 
 chrome.tabs.onMoved.addListener(scheduleSync);
@@ -438,7 +444,8 @@ async function syncStrip(session) {
   if (allTabs.some((t) => t.windowId === session.windowId) && (await repairDivider(config, session))) {
     allTabs = await chrome.tabs.query({ windowType: "normal" });
   }
-  const tabs = withAreas(allTabs, session);
+  // ピンから開かれたばかりのタブは、ドラッグで入れられたタブと見分けられない。外へ出すのを onTabCreated に任せる。
+  const tabs = withAreas(allTabs, session).filter((t) => session.tabs[t.id] || !arriving.has(t.id));
   const next = readStrip(config, session, tabs, await chrome.tabGroups.query({}));
   if (next.removed.length > 0) {
     const [{ pin }] = next.removed;
@@ -468,7 +475,7 @@ function release(items) {
   for (const { pin, tabId } of items) {
     if (pin.keepAwake) chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {});
   }
-  releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
+  void releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
 }
 
 function keepUndo(session, config, message, whole = false) {
@@ -515,6 +522,7 @@ async function applyConfig(session, next, windowId) {
 
 // --- ポップアップと設定ページからの操作 ---
 
+/** @type {Record<string, (session: import("./lib/session.js").Session, params: any) => Promise<object | void>>} */
 const operations = {
   /** 登録できないタブは外へ出し、その件数を返す。 */
   async registerGroup(session, { groupId }) {
@@ -669,7 +677,7 @@ const operations = {
     const config = await loadConfig();
     const items = Object.entries(session.tabs).map(([tabId, { pinId }]) => ({ tabId: Number(tabId), url: findPin(config, pinId)?.pin.url }));
     // 終わったら、休止しているかどうかを session に記録し直す。
-    releasePlaceholders(items.filter(({ url }) => url)).then(() => run(suspendIdlePins));
+    void releasePlaceholders(items.filter(({ url }) => url)).then(() => run(suspendIdlePins));
   },
 
   async openPin(session, { pinId, windowId }) {

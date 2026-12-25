@@ -276,7 +276,7 @@ test/
 docs/design.md
 ```
 
-素の JavaScript（ES Modules）で書き、実行時の依存ライブラリもビルドもなしにする。
+素の JavaScript（ES Modules）で書き、実行時の依存ライブラリもビルドもなしにする。oxlint と TypeScript は開発時の検査だけに使う。
 
 `manifest.json` には `key` を入れ、拡張の ID を固定する。固定しないと、フォルダを移動しただけで ID が変わり、休止中のタブと保存データが使えなくなる。
 
@@ -371,6 +371,8 @@ docs/design.md
 
 ## 11. テスト
 
+- **静的解析:** oxlint で、外部への通信と `storage.sync` の使用、`await` の付け忘れを検出する。TypeScript で、構成と状態の項目名、Chrome API の使い方を検査する（JSDoc で型を書き、変換はしない）。
+- **CI:** GitHub Actions の Linux で、静的解析、単体テスト、E2E テストを実行する。E2E テストは、毎回その時点の安定版の Chrome for Testing を取得し、Chrome の更新による不具合にも気づけるようにする。
 - **単体テスト:** 照合（引き継ぎ、不足、余分、順序のずれ）と、構成の検証。Chrome なしで動かす。
 - **E2E テスト:** Chrome for Testing で次の 8 つを確かめる。ほかは単体テストと手動確認で見る。
   - 閉じると休止して残る

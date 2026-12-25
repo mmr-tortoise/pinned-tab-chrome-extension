@@ -75,7 +75,7 @@ export function parseImport(text) {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    throw new Error(`JSON として読めません（${error.message}）`);
+    throw new Error(`JSON として読めません（${error.message}）`, { cause: error });
   }
   const keys = ["version", "settings", "pinnedTabs", "groups", "ungroupedPins"];
   const { version, settings = {}, pinnedTabs = [], groups = [], ungroupedPins = [] } = readObject(data, "ファイル全体", keys);

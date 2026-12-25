@@ -28,7 +28,9 @@ export const withRestoredAreas = (tabs, windowId) =>
  * extra: 固定グループに入っているが、対応するピンが無いタブの ID（固定タブは含めない）
  */
 export function matchTabs(config, tabs, chromeGroups, links) {
+  /** @type {Record<string, string>} */
   const pinOfTab = {};
+  /** @type {Record<string, number>} */
   const groups = {};
   const assigned = new Set();
   const assign = (tab, pin) => {

@@ -17,11 +17,27 @@
 // 拡張を再読み込みすると storage.session は消えるが、タブ ID は変わらない。起動中のピンを
 // 見失わないよう、タブとピンの対応だけは storage.local の links にも残す。
 
+/**
+ * @typedef {{ pinId: string, url: string, idleSince?: number, suspended?: boolean, suspendSoon?: boolean }} PinTab
+ * @typedef {object} Session
+ * @property {Record<string, PinTab>} tabs
+ * @property {Record<string, number>} groups
+ * @property {{ tabId: number, windowId: number }[]} recent
+ * @property {{ pinId: string, url: string }[]} closed
+ * @property {{ tabId: number, until: number } | null} skip
+ * @property {Record<string, number | null>} opened
+ * @property {{ config: import("./config.js").Config, message: string, whole: boolean } | null} undo
+ * @property {number | null} windowId
+ * @property {number | null} dividerId
+ * @property {boolean} [ended] 処理の後、保存せずに消して、照合からやり直させる
+ */
+
 const RECENT_LIMIT = 200;
 const CLOSED_LIMIT = 50;
 const SKIP_MS = 1000;
 const KNOWN_LIMIT = 20;
 
+/** @returns {Session} */
 export const emptySession = () => ({
   tabs: {},
   groups: {},
@@ -34,8 +50,12 @@ export const emptySession = () => ({
   dividerId: null,
 });
 
-/** Chrome の起動や拡張の再読み込みの後、まだ照合していなければ null。 */
+/**
+ * Chrome の起動や拡張の再読み込みの後、まだ照合していなければ null。
+ * @returns {Promise<Session | null>}
+ */
 export async function loadSession() {
+  /** @type {{ session?: Session }} */
   const { session } = await chrome.storage.session.get("session");
   return session ?? null;
 }
@@ -63,6 +83,7 @@ export const clearSession = () => chrome.storage.session.remove("session");
  * タブ ID は起動のたびに変わるので、覚えているタブが 1 つでもあれば起動し直されていない。
  */
 export async function loadLinks(tabs) {
+  /** @type {{ links?: { tabs: Record<string, string>, groups: Record<string, number>, known: number[] } }} */
   const { links } = await chrome.storage.local.get("links");
   const known = new Set([...Object.keys(links?.tabs ?? {}).map(Number), ...(links?.known ?? [])]);
   return tabs.some((t) => known.has(t.id)) ? links : null;
