@@ -10,11 +10,25 @@
 
 検索の言葉を登録する欄は無いので、Arc と Dia の名前は、短い説明（`_locales` の `extDescription`）と長い説明の文の中に書く。公式の製品や公認だと誤解させないように、「〜のような」「着想を得た」と書き、関係がないことも明記する。同じ名前を 5 回以上は書かない（同じ言葉の不自然な繰り返しは、ストアの規約違反になる）。
 
-- **カテゴリ:** ワークフローとプランニング（Workflow & Planning）
-- **言語ごとの画像:** `screenshots/` の `en-*.png` を英語に、`ja-*.png` を日本語に載せる（1280×800）
-- **アイコン:** `extension/icons/128.png`
-- **ホームページの URL:** https://github.com/mmr-tortoise/pinned-tab-chrome-extension
-- **サポートの URL:** https://github.com/mmr-tortoise/pinned-tab-chrome-extension/issues
+管理画面の項目と、入れるもの。言語ごとの項目は、画面の上で言語を切り替えて入れる。
+
+| 項目 | 入れるもの |
+|---|---|
+| 商品の詳細 > 説明 | 下の「説明（英語）」と「説明（日本語）」を、それぞれの言語に入れる（16,000 文字以内） |
+| カテゴリ | ワークフローとプランニング（Workflow & Planning） |
+| ショップアイコン（128×128） | `extension/icons/128.png` |
+| ローカライズ版アセット > 動画 | 無し（任意） |
+| ローカライズ版アセット > スクリーンショット（1280×800） | 日本語に `screenshots/ja-*.png` の 4 枚。英語は空のままにする |
+| 全言語向けアセット > 動画 | 無し（任意） |
+| 全言語向けアセット > スクリーンショット（1280×800） | `screenshots/en-*.png` の 4 枚 |
+| プロモーション タイル（小）（440×280） | `promo-small.png`。元の絵は `promo-small.svg` |
+| マーキー プロモーション タイル（1400×560） | 無し（任意） |
+| 追加フィールド > 公式 URL | 無し。Google Search Console で所有を確認したサイトだけを選べる。GitHub のページは選べない |
+| 追加フィールド > ホームページ URL | https://github.com/mmr-tortoise/pinned-tab-chrome-extension |
+| 追加フィールド > サポート URL | https://github.com/mmr-tortoise/pinned-tab-chrome-extension/issues |
+| 追加フィールド > 成人向けコンテンツ | オフ |
+
+ストアは、言語ごとの画像の後に、全言語向けの画像を並べる。英語の画像を両方に入れると、英語のページで同じ画像が 2 回出る。
 
 ### 説明（英語）
 
