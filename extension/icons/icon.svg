@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <rect x="0.5" y="0.5" width="15" height="15" rx="3.5" fill="#1a73e8"/>
-  <g fill="#fff">
-    <circle cx="4.5" cy="5" r="1.5"/>
-    <rect x="7" y="4" width="6" height="2" rx="1"/>
-    <circle cx="4.5" cy="11" r="1.5"/>
-    <rect x="7" y="10" width="6" height="2" rx="1"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<!-- 128px 用。ストアの決まりに合わせ、周りに余白を残す。48px 以下は icon-small.svg を使う。 -->
+<rect x="11" y="64" width="106" height="45" rx="15" fill="#1a73e8"/><rect x="63" y="81" width="40" height="11" rx="5.5" fill="#fff"/>
+<g transform="translate(36 89) rotate(28) scale(1.55)">
+<path d="M0 0L-1.9 -20H1.9Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-8 -26L-6 -45H6L8 -26Z" fill="#f4511e"/><path d="M1.5 -26L1.5 -45H6L8 -26Z" fill="#bf360c" opacity=".45"/>
+<rect x="-15" y="-28" width="30" height="9" rx="4.5" fill="#f4511e"/><rect x="-12" y="-53" width="24" height="10" rx="5" fill="#f4511e"/>
+<path d="M-4.4 -29L-3.4 -42" stroke="#ff8a65" stroke-width="2.6" stroke-linecap="round"/></g>
 </svg>

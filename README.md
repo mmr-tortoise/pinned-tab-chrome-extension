@@ -107,7 +107,7 @@ If you skip step 2, the tabs of suspended pins will close or stop opening.
 
 ## Privacy
 
-The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit.
+The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit. See the [privacy policy](PRIVACY.md) for details.
 
 | Permission | Used to |
 |---|---|
@@ -130,9 +130,12 @@ npm test              # Unit tests
 npm run e2e:install   # Once. Downloads Chrome for Testing
 npm run e2e           # Tests the extension in Chrome for Testing
 npm run try           # Opens Chrome for Testing so you can try it yourself
+npm run package       # Creates the zip file for the Chrome Web Store in dist/
 ```
 
 GitHub Actions runs `lint`, `typecheck`, `npm test`, and `e2e` on pull requests and on pushes to main. The E2E tests run on macOS and Linux. CI runs them on Linux, with Chrome in English and in Japanese. On Linux you can choose the language, as in `E2E_LANG=ja npm run e2e`. On macOS they use the language of the system.
+
+To release a version, update `version` in `extension/manifest.json` and push a tag such as `v1.0.0`. GitHub Actions runs the same checks and puts the zip file in Releases. Uploading it to the Chrome Web Store is done by hand. The text for the store is in [docs/store/listing.md](docs/store/listing.md).
 
 The on-screen text is in `extension/_locales`. When you change it, change both English (`en`) and Japanese (`ja`).
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<!-- 48px 以下用。潰れないように、陰影を省いて太く描く。 -->
+<rect x="0" y="66" width="128" height="58" rx="18" fill="#1a73e8"/><rect x="66" y="87" width="44" height="16" rx="8" fill="#fff"/><g transform="translate(34 104) rotate(28) scale(2.05)"><path d="M0 0L-2.6 -13H2.6Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+<rect x="-8" y="-39" width="16" height="22" fill="#f4511e"/><rect x="-15.0" y="-22" width="30" height="10" rx="4" fill="#f4511e"/><rect x="-12.5" y="-47" width="25" height="11" rx="4" fill="#f4511e"/></g>
+</svg>
