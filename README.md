@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-A Chrome extension that turns tabs into pins: they stay where they are when you close them, and they use almost no memory until you need them. Keep the sites you use every day in a fixed place, much like Pinned Tabs in Arc and Dia.
+A Chrome extension that turns tabs into pins: they stay where they are when you close them, and they use almost no memory until you need them. Inspired by pinned tabs in the Arc and Dia browsers, it keeps the sites you use every day in a fixed place.
 
 - Close a pin with `Cmd+W` and it stays in the same place, suspended. Select it to open the page again
 - Pins you haven't used for 30 minutes are suspended automatically to free up memory. Text you were typing and the scroll position come back when you select them
@@ -104,6 +104,7 @@ If you skip step 2, the tabs of suspended pins will close or stop opening.
 - **The same groups may appear on your other computers.** Chrome itself can sync tab groups when sync is on. We haven't seen this happen so far.
 - **To pin local files (`file:`),** turn on "Allow access to file URLs" on the details page of "Pinned Tabs & Groups" in `chrome://extensions`.
 - It doesn't work in Incognito windows.
+- **You can't switch between profiles yet.** Each Chrome profile has its own pins.
 
 ## Privacy
 
@@ -140,3 +141,5 @@ To release a version, update `version` in `extension/manifest.json` and push a t
 The on-screen text is in `extension/_locales`. When you change it, change both English (`en`) and Japanese (`ja`).
 
 The [design document](docs/design.md) covers the specification and what we learned about how Chrome behaves, and the [glossary](GLOSSARY.md) defines the terms. Both are in Japanese, and so are the comments in the code.
+
+This is an independent project. It is not affiliated with or endorsed by The Browser Company, the maker of Arc and Dia.

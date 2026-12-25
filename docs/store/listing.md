@@ -8,6 +8,8 @@
 
 ## ストアの掲載情報
 
+Arc と Dia の名前は、長い説明にだけ書く。検索の言葉を登録する欄は無い。拡張の名前と短い説明には入れず、長い説明でも同じ名前を 5 回以上は書かない（ストアの決まりで、似た製品の名前を短い説明に出すことや、同じ言葉の繰り返しは避けるため）。
+
 - **カテゴリ:** ワークフローとプランニング（Workflow & Planning）
 - **言語ごとの画像:** `screenshots/` の `en-*.png` を英語に、`ja-*.png` を日本語に載せる（1280×800）
 - **アイコン:** `extension/icons/128.png`
@@ -21,12 +23,18 @@ Keep the sites you use every day in one place, without keeping them all in memor
 
 Pinned Tabs & Groups turns tabs into pins. Close a pin and it stays where it is, suspended. Click it and the page opens again.
 
+INSPIRED BY ARC AND DIA
+If you like how pinned tabs work in the Arc and Dia browsers, this extension brings that way of working to Chrome:
+• Pins stay together at the top, above a divider. Regular tabs go below it
+• Closing a pin puts it to sleep instead of removing it. Select it to go back to the page you pinned
+• When you're done, clear away all regular tabs at once and keep your pins
+Switching between profiles is not supported yet. Each Chrome profile has its own pins.
+
 WHAT IT DOES
 • Pins survive closing: Cmd+W or Ctrl+W suspends a pin instead of losing it
 • Frees up memory: pins you haven't used for 30 minutes are suspended automatically. You can change the time or turn it off
 • Quiet startup: when Chrome starts, pins stay suspended and load nothing until you click them
 • Works with Chrome's own tab strip: use tab groups, pinned tabs, or plain tabs above a divider, in horizontal or vertical tabs
-• Tidy up in one click: close all regular tabs and keep your pins
 • Back up and move: export your pins and settings to a JSON file, edit it if you like, and import it again
 
 HOW TO START
@@ -45,6 +53,8 @@ GOOD TO KNOW
 • Chrome asks for confirmation when you close one of its own pinned tabs, so those need the shortcut twice
 • Not available in Incognito windows
 
+This is an independent project. It is not affiliated with or endorsed by The Browser Company, the maker of Arc and Dia.
+
 The source code is on GitHub under the MIT License.
 ```
 
@@ -55,12 +65,18 @@ The source code is on GitHub under the MIT License.
 
 「固定タブとグループ」は、タブを「ピン」にする拡張機能です。ピンは、閉じても休止した状態で同じ場所に残り、クリックすると元のページが開きます。
 
+Arc と Dia に着想を得ました
+Arc や Dia ブラウザの Pinned Tab のような使い方を、Chrome でできるようにします。
+• ピンは区切りより上にまとまり、通常のタブはその下に並びます
+• ピンは閉じても消えずに休止し、選ぶとピンにしたページに戻ります
+• 用が済んだら、ピンを残して通常のタブだけを一度に片付けられます
+プロファイルの切り替えには、まだ対応していません。ピンは Chrome のプロファイルごとに別々です。
+
 できること
 • 閉じても残る: Cmd+W や Ctrl+W で閉じても、ピンは消えずに休止します
 • メモリを空ける: 30 分使わなかったピンは、自動で休止します。時間は変えられ、オフにもできます
 • 起動が静か: Chrome を起動しても、クリックするまで読み込みません
 • Chrome のタブのまま使える: タブグループ、固定タブ、区切りより上のタブのどれでもピンにできます。縦のタブにも対応しています
-• まとめて片付ける: ピンを残して、通常のタブだけを一度に閉じられます
 • 控えと引っ越し: ピンと設定を JSON ファイルに書き出し、編集して読み込み直せます
 
 はじめ方
@@ -78,6 +94,8 @@ The source code is on GitHub under the MIT License.
 • ピンを置けるウィンドウは 1 つです
 • Chrome の固定タブは、閉じるときに Chrome が確認を出すので、ショートカットを 2 回押します
 • シークレットウィンドウでは使えません
+
+個人が作った拡張機能です。Arc と Dia を開発する The Browser Company とは関係がなく、承認も受けていません。
 
 ソースコードは GitHub で公開しています（MIT ライセンス）。
 ```
