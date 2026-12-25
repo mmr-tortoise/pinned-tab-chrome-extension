@@ -31,3 +31,17 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npm test
         if: ${{ !cancelled() }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # 毎回、最新の安定版の Chrome で確かめる。Chrome の更新で動かなくなったときに気づける。
+      - run: npm run e2e:install
+      - run: npm run e2e

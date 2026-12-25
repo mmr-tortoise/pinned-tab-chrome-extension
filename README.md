@@ -7,7 +7,7 @@ Chrome のタブを、閉じても残り、メモリを食わない「ピン」�
 - Chrome を起動したときも休止したまま並び、選ぶまで読み込まない
 - 外部へは一切通信しない
 
-macOS の Chrome 159 で動作を確認しています。Chrome ウェブストアでは公開していません。
+macOS の Chrome 159 で動作を確認しています。OS に依存する処理は無く、Linux でも E2E テストは通りますが、普段使いでは試していません。Chrome ウェブストアでは公開していません。
 
 ## 導入
 
@@ -101,6 +101,6 @@ npm run e2e           # テスト用の Chrome で動作を確かめる
 npm run try           # テスト用の Chrome を開いて、手で試す
 ```
 
-main へのプッシュとプルリクエストでは、GitHub Actions が `lint`、`typecheck`、`npm test` を実行します。E2E テストは macOS 用なので、手元で実行します。
+main へのプッシュとプルリクエストでは、GitHub Actions が `lint`、`typecheck`、`npm test`、`e2e` を実行します。E2E テストは macOS と Linux で動き、CI では Linux を使います。
 
 仕様と、Chrome の挙動の検証結果は [docs/design.md](docs/design.md)、用語は [GLOSSARY.md](GLOSSARY.md) にあります。
