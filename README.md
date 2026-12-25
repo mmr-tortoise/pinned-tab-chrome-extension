@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-A Chrome extension that turns tabs into pins: they stay where they are when you close them, and they use almost no memory until you need them. Keep the sites you use every day in a fixed place, much like Pinned Tabs in Arc and Dia.
+A Chrome extension that turns tabs into pins: they stay where they are when you close them, and they use almost no memory until you need them. Inspired by pinned tabs in the Arc and Dia browsers, it keeps the sites you use every day in a fixed place.
 
 - Close a pin with `Cmd+W` and it stays in the same place, suspended. Select it to open the page again
 - Pins you haven't used for 30 minutes are suspended automatically to free up memory. Text you were typing and the scroll position come back when you select them
@@ -104,10 +104,11 @@ If you skip step 2, the tabs of suspended pins will close or stop opening.
 - **The same groups may appear on your other computers.** Chrome itself can sync tab groups when sync is on. We haven't seen this happen so far.
 - **To pin local files (`file:`),** turn on "Allow access to file URLs" on the details page of "Pinned Tabs & Groups" in `chrome://extensions`.
 - It doesn't work in Incognito windows.
+- **You can't switch between profiles yet.** Each Chrome profile has its own pins.
 
 ## Privacy
 
-The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit.
+The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit. See the [privacy policy](PRIVACY.md) for details.
 
 | Permission | Used to |
 |---|---|
@@ -130,10 +131,15 @@ npm test              # Unit tests
 npm run e2e:install   # Once. Downloads Chrome for Testing
 npm run e2e           # Tests the extension in Chrome for Testing
 npm run try           # Opens Chrome for Testing so you can try it yourself
+npm run package       # Creates the zip file for the Chrome Web Store in dist/
 ```
 
 GitHub Actions runs `lint`, `typecheck`, `npm test`, and `e2e` on pull requests and on pushes to main. The E2E tests run on macOS and Linux. CI runs them on Linux, with Chrome in English and in Japanese. On Linux you can choose the language, as in `E2E_LANG=ja npm run e2e`. On macOS they use the language of the system.
 
+To release a version, update `version` in `extension/manifest.json` and push a tag such as `v1.0.0`. GitHub Actions runs the same checks and puts the zip file in Releases. Uploading it to the Chrome Web Store is done by hand. The text for the store is in [docs/store/listing.md](docs/store/listing.md).
+
 The on-screen text is in `extension/_locales`. When you change it, change both English (`en`) and Japanese (`ja`).
 
 The [design document](docs/design.md) covers the specification and what we learned about how Chrome behaves, and the [glossary](GLOSSARY.md) defines the terms. Both are in Japanese, and so are the comments in the code.
+
+This is an independent project. It is not affiliated with or endorsed by The Browser Company, the maker of Arc and Dia.

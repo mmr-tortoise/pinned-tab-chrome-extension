@@ -1,9 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <rect x="0.5" y="0.5" width="15" height="15" rx="3.5" fill="#1a73e8"/>
-  <g fill="#fff">
-    <circle cx="4.5" cy="5" r="1.5"/>
-    <rect x="7" y="4" width="6" height="2" rx="1"/>
-    <circle cx="4.5" cy="11" r="1.5"/>
-    <rect x="7" y="10" width="6" height="2" rx="1"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<!-- 128px 用。ストアの決まりに合わせ、周りに余白を残す。48px 以下は icon-small.svg を使う。 -->
+<rect x="11" y="68" width="106" height="44" rx="15" fill="#8ab4f8"/><rect x="66" y="85" width="37" height="10" rx="5" fill="#fff"/><g transform="translate(31 95) rotate(43) scale(1.36)"><path d="M0 0L-1.7 -34H1.7Z" fill="#0842a0" stroke="#0842a0" stroke-width="1.4" stroke-linejoin="round"/><path d="M-15 -34A15 9.3 0 0 0 15 -34L15.6 -38.5A15.6 9.67 0 0 1 -15.6 -38.5Z" fill="#0842a0"/><ellipse cy="-38.5" rx="15.6" ry="9.67" fill="#1a73e8"/><path d="M-7 -38.5A7 4.34 0 0 0 7 -38.5L8.5 -53.5H-8.5Z" fill="#0b57d0"/><path d="M-17.5 -53.5A17.5 10.85 0 0 0 17.5 -53.5L18.38 -60A18.38 11.39 0 0 1 -18.38 -60Z" fill="#0b57d0"/><ellipse cy="-60" rx="18.38" ry="11.39" fill="#1a73e8"/><ellipse cx="-3" cy="-61.5" rx="10.85" ry="6.73" fill="#fff" opacity=".16"/></g>
 </svg>

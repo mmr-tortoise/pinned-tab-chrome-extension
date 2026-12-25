@@ -46,7 +46,7 @@
     },
     {
       // E2E テストは、Node.js から拡張のページの中へ関数を送って実行する。
-      "files": ["test/**/*.js"],
+      "files": ["test/**/*.js", "scripts/**/*.js"],
       "env": { "browser": true, "node": true },
       "globals": { "chrome": "readonly" },
       "rules": { "typescript/require-array-sort-compare": "off" }

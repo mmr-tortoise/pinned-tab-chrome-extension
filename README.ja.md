@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Chrome のタブを、閉じても残り、メモリを食わない「ピン」にする拡張機能です。Arc や Dia の Pinned Tab のように、よく使うサイトを決まった場所に置いておけます。
+Chrome のタブを、閉じても残り、メモリを食わない「ピン」にする拡張機能です。Arc や Dia ブラウザの Pinned Tab に着想を得ていて、よく使うサイトを決まった場所に置いておけます。
 
 - `Cmd+W` で閉じても、同じ場所に休止した状態で残る。選ぶと元のページが開く
 - 30 分使わなかったピンは自動で休止し、メモリを空ける。書きかけの入力やスクロール位置は、選び直すと戻る
@@ -104,10 +104,11 @@ Chrome 150 以降で使えます。動作は Chrome 159 で確認しています
 - **ほかのパソコンに同じグループが現れる可能性がある。** タブグループは、Chrome の同期がオンだと Chrome 自身の機能で同期されることがあります。今のところ、実際に現れた例はありません。
 - **手元のファイル（`file:`）をピンにするには、** `chrome://extensions` の「固定タブとグループ」の詳細で「ファイルの URL へのアクセスを許可する」をオンにします。
 - シークレットウィンドウでは動きません。
+- **プロファイルの切り替えには、まだ対応していません。** ピンは Chrome のプロファイルごとに別々です。
 
 ## プライバシー
 
-拡張から外部への通信は、拡張自身の設定（CSP）で禁止しています。ピンの一覧や設定は、使っている Chrome の中にだけ保存します。閲覧しているページの中身は読みません。
+拡張から外部への通信は、拡張自身の設定（CSP）で禁止しています。ピンの一覧や設定は、使っている Chrome の中にだけ保存します。閲覧しているページの中身は読みません。詳しくは[プライバシーポリシー](PRIVACY.md#プライバシーポリシー-固定タブとグループ)にあります。
 
 | 権限 | 使いみち |
 |---|---|
@@ -130,10 +131,15 @@ npm test              # 単体テスト
 npm run e2e:install   # 初回だけ。テスト用の Chrome を取得する
 npm run e2e           # テスト用の Chrome で動作を確かめる
 npm run try           # テスト用の Chrome を開いて、手で試す
+npm run package       # Chrome ウェブストアに上げる zip を dist/ に作る
 ```
 
 main へのプッシュとプルリクエストでは、GitHub Actions が `lint`、`typecheck`、`npm test`、`e2e` を実行します。E2E テストは macOS と Linux で動き、CI では Linux の Chrome を英語と日本語で動かして確かめます。Linux では `E2E_LANG=ja npm run e2e` のように言語を選べます。macOS では OS の言語で動きます。
 
+新しい版を出すときは、`extension/manifest.json` の `version` を上げ、`v1.0.0` のようなタグをプッシュします。GitHub Actions が同じ検査をして、zip を Releases に置きます。Chrome ウェブストアへは手で上げます。掲載する文章は [docs/store/listing.md](docs/store/listing.md) にあります。
+
 画面の文言は `extension/_locales` にあります。変えるときは、英語（`en`）と日本語（`ja`）の両方を直してください。
 
 仕様と、Chrome の挙動の検証結果は [docs/design.md](docs/design.md)、用語は [GLOSSARY.md](GLOSSARY.md) にあります。
+
+個人が作った拡張機能です。Arc と Dia を開発する The Browser Company とは関係がなく、承認も受けていません。
