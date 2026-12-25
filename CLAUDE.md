@@ -6,7 +6,7 @@ Chrome のタブグループ、固定タブ、区切りより上のタブを、�
 
 **現状:** 設計書 12 章のすべてを実装済み。使い方と制限は [README.md](README.md) にあり、画面や動きを変えたら合わせて直す。拡張を無効化、削除すると、休止中のピンのタブは閉じられるか、開けなくなる。先に設定ページで元のページへ戻す。
 
-- 静的解析: 初回だけ `npm install`、以後は `npm run lint`（ESLint）と `npm run typecheck`（JavaScript のまま型検査）
+- 静的解析: 初回だけ `npm install`、以後は `npm run lint`（oxlint）と `npm run typecheck`（JavaScript のまま型検査）
 - 単体テスト: `npm test`
 - E2E テスト: 初回だけ `npm run e2e:install`（Chrome for Testing を `.chrome-for-testing/` に取得）、以後は `npm run e2e`
 - 手動確認: `npm run try`（使い捨てのプロファイルで Chrome for Testing を開く。終了した後、続きから起動し直せる）

@@ -54,9 +54,9 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
     const before = await listTabs(chrome);
 
     const exported = await chrome.runInExtensionPage("options.html", async () => {
-      const create = URL.createObjectURL;
+      const create = URL.createObjectURL.bind(URL);
       let blob;
-      URL.createObjectURL = (b) => create.call(URL, (blob = b));
+      URL.createObjectURL = (b) => create((blob = b));
       document.addEventListener("click", (event) => event.target.download && event.preventDefault());
       document.getElementById("export").click();
       while (!blob) await new Promise((r) => setTimeout(r, 20));

@@ -92,8 +92,8 @@ macOS の Chrome 159 で動作を確認しています。OS に依存する処�
 素の JavaScript だけで書いてあり、ビルドも、拡張が使うライブラリもありません。検査とテストには Node.js を使います。
 
 ```sh
-npm install           # 初回だけ。ESLint と TypeScript（型検査のみ）を入れる
-npm run lint          # ESLint
+npm install           # 初回だけ。oxlint と TypeScript（型検査のみ）を入れる
+npm run lint          # oxlint
 npm run typecheck     # JavaScript のまま型を検査する
 npm test              # 単体テスト
 npm run e2e:install   # 初回だけ。テスト用の Chrome を取得する

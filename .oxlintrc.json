@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["oxc", "typescript"],
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    // correctness に含まれないが、間違いを見つけるのに役立つもの
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-case-declarations": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-prototype-builtins": "error",
+    "no-redeclare": "error",
+    "no-regex-spaces": "error",
+    "no-undef": "error",
+    "no-unexpected-multiline": "error",
+    "no-useless-assignment": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "preserve-caught-error": "error",
+    // tsconfig.json の strictNullChecks が要るので使えない
+    "typescript/no-useless-default-assignment": "off"
+  },
+  "overrides": [
+    {
+      "files": ["extension/**/*.js"],
+      "env": { "browser": true },
+      "globals": { "chrome": "readonly" },
+      "rules": {
+        // await の付け忘れを見つける。待たないと決めた処理には void を付ける。
+        // background.js の run は、失敗を中で記録し、順番に実行するので、待たなくてよい。
+        "typescript/no-floating-promises": [
+          "error",
+          { "allowForKnownSafeCalls": [{ "from": "file", "name": "run", "path": "extension/background.js" }] }
+        ],
+        "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+        // CLAUDE.md の「守ること」: 外部へ通信しない
+        "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "WebSocket", "WebTransport", "EventSource", "RTCPeerConnection"],
+        "no-restricted-properties": [
+          "error",
+          { "property": "sendBeacon", "message": "外部へ通信しない" },
+          // オブジェクトの名前では絞れないので、sync という名前をすべて断る。
+          { "property": "sync", "message": "chrome.storage.sync は、Chrome の同期で外部に出るので使わない" }
+        ]
+      }
+    },
+    {
+      // E2E テストは、Node.js から拡張のページの中へ関数を送って実行する。
+      "files": ["test/**/*.js"],
+      "env": { "browser": true, "node": true },
+      "globals": { "chrome": "readonly" },
+      "rules": { "typescript/require-array-sort-compare": "off" }
+    }
+  ]
+}
