@@ -149,8 +149,12 @@ chrome.tabs.onRemoved.addListener((tabId, { windowId, isWindowClosing }) => {
   run((session) => onTabClosed(session, tabId, windowId, isWindowClosing));
 });
 
+// 作られたが、onTabCreated がまだ済んでいないタブの ID。順番待ちの処理と一緒に失われてよいので、保存しない。
+const arriving = new Set();
 chrome.tabs.onCreated.addListener((tab) => {
-  run((session) => onTabCreated(session, tab));
+  const settle = () => arriving.delete(tab.id);
+  arriving.add(tab.id);
+  run((session) => onTabCreated(session, tab)).then(settle, settle);
 });
 
 chrome.tabs.onMoved.addListener(scheduleSync);
@@ -440,7 +444,8 @@ async function syncStrip(session) {
   if (allTabs.some((t) => t.windowId === session.windowId) && (await repairDivider(config, session))) {
     allTabs = await chrome.tabs.query({ windowType: "normal" });
   }
-  const tabs = withAreas(allTabs, session);
+  // ピンから開かれたばかりのタブは、ドラッグで入れられたタブと見分けられない。外へ出すのを onTabCreated に任せる。
+  const tabs = withAreas(allTabs, session).filter((t) => session.tabs[t.id] || !arriving.has(t.id));
   const next = readStrip(config, session, tabs, await chrome.tabGroups.query({}));
   if (next.removed.length > 0) {
     const [{ pin }] = next.removed;
