@@ -11,7 +11,7 @@ await openFixedGroup(chrome, "3 つのピン", ["a", "b", "c"].map((name) => `${
 await openFixedGroup(chrome, "1 つだけ", [`${site.origin}/solo`]);
 console.log(`Chrome for Testing を開きました。
 - 拡張のアイコンは、ツールバーのパズルのピースの中にあります。ピン留めすると常に表示されます。
-- Cmd+Q で終了すると、このターミナルで、続きから起動し直すか、やめるかを選べます。`);
+- Chrome を終了すると、このターミナルで、続きから起動し直すか、やめるかを選べます。`);
 
 const terminal = createInterface({ input: process.stdin, output: process.stdout });
 const closed = once(terminal, "close").then(() => "q");

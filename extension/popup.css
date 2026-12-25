@@ -57,13 +57,53 @@ section + section {
 }
 
 h2 {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: 13px;
   font-weight: 600;
+}
+
+.name {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 押せる範囲を行の左端まで広げ、色の印の位置は変えない。 */
+.fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  margin-left: -8px;
+  padding: 0 8px;
+}
+
+.fold::after {
+  flex: none;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+  content: "";
+}
+
+.fold[aria-expanded="false"]::after {
+  transform: rotate(-45deg);
+}
+
+.count {
+  flex: none;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .row {
@@ -226,14 +266,23 @@ footer button {
   font-weight: 600;
 }
 
+#close-confirm {
+  gap: 4px;
+}
+
+#close-confirm span {
+  flex: 1;
+}
+
 #actions {
   flex-wrap: wrap;
   gap: 0 8px;
   padding-left: 0;
 }
 
-/* 1 行目に置き、「今すぐすべて休止」と「設定」を 2 行目に並べる。 */
-#register-tab {
+/* 1 行に 1 つずつ置き、最後の行に「今すぐすべて休止」と「設定」を並べる。 */
+#register-tab,
+#close-normal {
   width: 100%;
   text-align: left;
 }

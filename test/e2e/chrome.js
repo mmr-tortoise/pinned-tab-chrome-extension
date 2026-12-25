@@ -218,7 +218,8 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
         await until(() => evaluate(page.sessionId, () => document.readyState === "complete" && !!globalThis.chrome?.runtime?.id, []), `${name} の読み込み`);
         return await evaluate(page.sessionId, fn, params);
       } finally {
-        await devtools.send("Target.closeTarget", { targetId });
+        // 操作の結果、このタブ自身が閉じられていることもある。
+        await devtools.send("Target.closeTarget", { targetId }).catch(() => {});
       }
     },
     runInPopup(fn, ...params) {
