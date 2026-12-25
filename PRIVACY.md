@@ -1,6 +1,6 @@
 # Privacy Policy: Pinned Tabs & Groups
 
-[日本語](#プライバシーポリシー-固定タブとグループ)
+[日本語](#プライバシーポリシー-pinned-tabs--groups)
 
 Last updated: December 25, 2026
 
@@ -37,7 +37,7 @@ If this policy changes, the new version will be posted on this page. For questio
 
 ---
 
-# プライバシーポリシー: 固定タブとグループ
+# プライバシーポリシー: Pinned Tabs & Groups
 
 最終更新日: 2026 年 12 月 25 日
 
