@@ -36,6 +36,9 @@ const NEW_GROUP = "new-group";
 /** 新しい固定グループに入れるタブの ID。 */
 let newGroupTabs = [];
 
+/** コピーしたことを伝えてから閉じるまでの時間。 */
+const NOTICE_MS = 1200;
+
 /** 開いているメニューの対象（ピンか固定グループの ID、CLOSE_NORMAL、NEW_GROUP のどれか）と、編集中か。 */
 let menu = { id: null, editing: false };
 
@@ -276,19 +279,48 @@ suspendAll.onclick = async () => {
   message.textContent = count > 0 ? plural("suspending", count) : msg("nothingToSuspend");
 };
 
-// 編集中は、入力が消えないよう描き直さない。
-chrome.storage.onChanged.addListener(() => {
+/** text をクリップボードに入れ、そのことだけを伝えて閉じる。 */
+function copy(text) {
+  // navigator.clipboard は、開いた直後のポップアップでは使えない（まだ操作の対象になっていないため）。
+  document.addEventListener(
+    "copy",
+    (event) => {
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+    },
+    { once: true },
+  );
+  message.textContent = msg(document.execCommand("copy") ? "urlCopied" : "copyFailed");
+  document.body.classList.add("notice");
+  setTimeout(() => window.close(), NOTICE_MS);
+}
+
+/** 右クリックメニューやキーから開かれたときに、頼まれたもの（background.js の showInPopup）を出す。無ければ false。 */
+async function showRequest() {
+  /** @type {{ popupRequest?: { pinId?: string, newGroup?: number[], closeNormal?: boolean, copy?: string, message?: string } }} */
+  const { popupRequest: request } = await chrome.storage.session.get("popupRequest");
+  if (!request) return false;
+  await chrome.storage.session.remove("popupRequest");
+  if (request.copy !== undefined) {
+    copy(request.copy);
+    return true;
+  }
+  newGroupTabs = request.newGroup ?? [];
+  const editing = request.pinId ?? (request.newGroup ? NEW_GROUP : null);
+  menu = { id: editing ?? (request.closeNormal ? CLOSE_NORMAL : null), editing: editing !== null };
+  message.textContent = request.message ?? "";
+  await render(menu.id !== null);
+  return true;
+}
+
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.popupRequest) {
+    // 開いている間に、キーでほかのことを頼まれた。
+    if (changes.popupRequest.newValue) void showRequest();
+    return;
+  }
+  // 編集中は、入力が消えないよう描き直さない。
   if (!menu.editing) void render();
 });
 
-// タブの右クリックメニューから開かれたときは、頼まれたもの（background.js の showInPopup）を出す。
-/** @type {{ popupRequest?: { pinId?: string, newGroup?: number[], message?: string } }} */
-const { popupRequest } = await chrome.storage.session.get("popupRequest");
-if (popupRequest) {
-  await chrome.storage.session.remove("popupRequest");
-  newGroupTabs = popupRequest.newGroup ?? [];
-  const id = popupRequest.pinId ?? (popupRequest.newGroup ? NEW_GROUP : null);
-  menu = { id, editing: id !== null };
-  message.textContent = popupRequest.message ?? "";
-}
-await render(menu.editing);
+if (!(await showRequest())) await render();

@@ -111,11 +111,16 @@ async function openPopup(windowId, retries = 20) {
 
 /**
  * ポップアップを開き、request の内容を見せる。
- * @param {{ pinId?: string, newGroup?: number[], message?: string }} request
- *   pinId は編集欄を開くピン、newGroup は新しい固定グループに入れるタブの ID、message は伝える文
+ * @param {{ pinId?: string, newGroup?: number[], closeNormal?: boolean, copy?: string, message?: string }} request
+ *   pinId は編集欄を開くピン、newGroup は新しい固定グループに入れるタブの ID、closeNormal は通常タブを閉じる確認を出すか、
+ *   copy はクリップボードに入れる文、message は伝える文
  */
 async function showInPopup(windowId, request) {
+  // ポップアップのウィンドウの番号は -1 になるので、番号では探せない。別のウィンドウへ移ると閉じるので、あっても 1 つだけ。
+  const [opened] = await chrome.runtime.getContexts({ contextTypes: ["POPUP"] });
   await chrome.storage.session.set({ popupRequest: request });
+  // もう開いているポップアップは、頼まれたことに自分で気づく。
+  if (opened) return;
   try {
     await chrome.windows.update(windowId, { focused: true });
     await openPopup(windowId);
@@ -176,13 +181,36 @@ const menuItems = () => [
   ...MENU.map(({ id, title }) => ({ id, title: msg(title), parentId: "root" })),
 ];
 
-async function onMenuClicked(itemId, tabId, windowId) {
-  const item = MENU.find(({ id }) => id === itemId);
+/**
+ * キーボードショートカット。名前は manifest.json の commands に合わせる。
+ * 受け取るものと返すものは MENU の select と同じで、表示中のタブを対象にする。
+ */
+const COMMANDS = {
+  "toggle-pins": (session, tabId, tabIds) => operations.togglePins(session, { tabId, tabIds }),
+  // まとめて消える操作なので、キーを押しただけでは閉じず、ポップアップで確認する。
+  "close-normal-tabs": async (session, tabId) => {
+    const { windowId } = await chrome.tabs.get(tabId);
+    const targets = normalTabs(await chrome.tabs.query({ windowId }), session);
+    return targets.length > 0 ? { closeNormal: true } : { message: msg("nothingToClose") };
+  },
+  "copy-url": async (_session, tabId) => {
+    const { url } = await chrome.tabs.get(tabId);
+    const found = isPlaceholder(url) && findPin(await loadConfig(), pinIdOfPlaceholder(url));
+    return { copy: found ? found.pin.url : url };
+  },
+};
+
+/**
+ * メニューかキーで選ばれた操作をする。
+ * @param {(session, tabId: number, tabIds: number[]) => Promise<any>} select MENU の select と同じ形の関数
+ * @param {chrome.tabs.Tab} tab 右クリックしたタブか、表示中のタブ
+ */
+async function perform(select, { id: tabId, windowId }) {
   const request = await run(async (session) => {
     try {
       // 選んでいるタブの 1 つを右クリックしたら、Chrome の項目と同じく、選んでいるタブすべてを対象にする。
       const selected = (await chrome.tabs.query({ windowId, highlighted: true })).map((t) => t.id);
-      return await item.select(session, tabId, selected.includes(tabId) ? selected : [tabId]);
+      return await select(session, tabId, selected.includes(tabId) ? selected : [tabId]);
     } catch (error) {
       return { message: error.message };
     }
@@ -218,7 +246,11 @@ chrome.runtime.onStartup.addListener(async () => {
   for (const { id, title } of menuItems()) await chrome.contextMenus.update(id, { title });
 });
 chrome.contextMenus.onClicked.addListener(({ menuItemId }, tab) => {
-  if (tab) void onMenuClicked(menuItemId, tab.id, tab.windowId);
+  if (tab) void perform(MENU.find(({ id }) => id === menuItemId).select, tab);
+});
+chrome.commands.onCommand.addListener(async (name, tab) => {
+  // サイトが開いた小さなウィンドウにはタブの並びが無く、ポップアップも出せない。
+  if (tab && (await chrome.windows.get(tab.windowId)).type === "normal") await perform(COMMANDS[name], tab);
 });
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {

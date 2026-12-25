@@ -73,13 +73,27 @@ If you select several tabs before you right-click, "Add to pins / Remove from pi
 - Chrome may ask you to confirm if a page has unsaved changes.
 - Press `Cmd+Shift+T` to bring the tabs back one at a time.
 
+### Keyboard shortcuts
+
+These actions can have a shortcut. The suggested keys are the ones Arc uses.
+
+| Action | Suggested key | Set by default |
+|---|---|---|
+| Close all regular tabs | `Cmd+Shift+K` | Yes. It asks before it closes them, and `Enter` confirms |
+| Add to pins / Remove from pins | `Cmd+D` | No. Chrome uses it for bookmarks |
+| Copy the URL of this tab | `Cmd+Shift+C` | No. Chrome uses it to inspect elements |
+
+To set or change a key, open "Settings" in the popup and click "Open Chrome's shortcut page". Keys you set there take priority over Chrome's own.
+
+If "Close all regular tabs" has no key, another extension was already using it. Set one on the same page.
+
 ### Undo
 
 If you remove a pin by mistake, choose "Undo" in the popup. You can undo only the last change, and only until you quit Chrome.
 
 ### Settings
 
-"Settings" in the popup lets you change how long to wait before pins are suspended, and export or import your configuration.
+"Settings" in the popup lets you change how long to wait before pins are suspended, see your keyboard shortcuts, and export or import your configuration.
 
 Each computer has its own configuration. To move it to another computer, or to change many names or the order at once, use the exported JSON file. The format is described in [chapter 6 of the design document](docs/design.md#6-データ) (in Japanese).
 
