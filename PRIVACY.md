@@ -2,7 +2,7 @@
 
 [日本語](#プライバシーポリシー-pinned-tabs--groups)
 
-Last updated: December 25, 2026
+Last updated: December 26, 2026
 
 **The extension does not send any data anywhere.** Everything it handles stays in the Chrome you use. The developer never receives it.
 
@@ -11,9 +11,11 @@ Last updated: December 25, 2026
 | Data | Why | Where it is kept |
 |---|---|---|
 | URLs, names, order, and groups of your pins, and your settings | To show your pins and open them again | In Chrome's local extension storage on your computer, until you remove the pin or the extension |
-| URLs and titles of open tabs, which tabs you used recently, and when a pin was last in use | To tell pins from regular tabs, to register a tab when you ask for it, and to suspend unused pins | Tab information is read when needed. What must be remembered while Chrome is running is kept in Chrome's local extension storage |
+| URLs and titles of open tabs, which tabs you used recently, and when a pin was last in use | To tell pins from regular tabs, to register a tab when you ask for it, to suspend unused pins, and to list your loaded tabs when you use the shortcut to switch between them | Tab information is read when needed. What must be remembered while Chrome is running is kept in Chrome's local extension storage |
 
 The extension does not read the contents of web pages, what you type, passwords, or cookies. It does not build a history of the sites you visit.
+
+When you use the shortcut to switch between tabs, the extension shows a list of your loaded tabs on top of the page you are viewing. It touches that page only to show the list, and only when you press the shortcut. The page cannot read the titles or icons in the list.
 
 ## Sharing
 
@@ -40,7 +42,7 @@ If this policy changes, the new version will be posted on this page. For questio
 
 # プライバシーポリシー: Pinned Tabs & Groups
 
-最終更新日: 2026 年 12 月 25 日
+最終更新日: 2026 年 12 月 26 日
 
 **この拡張機能は、データをどこにも送信しません。** 扱う情報は、お使いの Chrome の中にとどまります。開発者が受け取ることもありません。
 
@@ -49,9 +51,11 @@ If this policy changes, the new version will be posted on this page. For questio
 | 情報 | 目的 | 保存場所 |
 |---|---|---|
 | ピンの URL、名前、順番、グループと、設定 | ピンを表示し、もう一度開くため | お使いのパソコンの、Chrome の拡張機能用の保存領域。ピンの登録を外すか、拡張機能を削除するまで |
-| 開いているタブの URL と題名、最近使ったタブ、ピンを最後に使った時刻 | ピンと通常のタブを見分け、頼まれたタブを登録し、使っていないピンを休止するため | タブの情報は、必要なときに読み取ります。Chrome の起動中に覚えておく必要のあるものは、拡張機能用の保存領域に置きます |
+| 開いているタブの URL と題名、最近使ったタブ、ピンを最後に使った時刻 | ピンと通常のタブを見分け、頼まれたタブを登録し、使っていないピンを休止し、タブを切り替えるショートカットで起動中のタブを一覧にするため | タブの情報は、必要なときに読み取ります。Chrome の起動中に覚えておく必要のあるものは、拡張機能用の保存領域に置きます |
 
 ページの中身、入力した内容、パスワード、Cookie は読み取りません。訪れたサイトの履歴も作りません。
+
+タブを切り替えるショートカットを使うと、起動中のタブの一覧を、表示中のページに重ねて出します。ページに触れるのは、ショートカットを押したときに一覧を出すためだけです。一覧の題名とアイコンを、そのページから読み取ることはできません。
 
 ## 第三者への提供
 

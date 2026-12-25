@@ -69,7 +69,7 @@ test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, 
   t.after(() => chrome.close());
   const rows = await chrome.runInExtensionPage("options.html", async () => {
     const table = /** @type {HTMLTableElement} */ (document.getElementById("shortcuts"));
-    while (table.rows.length < 4) await new Promise((resolve) => setTimeout(resolve, 20));
+    while (table.rows.length < 6) await new Promise((resolve) => setTimeout(resolve, 20));
     return [...table.rows].slice(1).map((row) => [...row.cells].map((cell) => cell.textContent));
   });
   const [closeNormal, ...others] = rows;
@@ -78,7 +78,19 @@ test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, 
   assert.deepEqual(others.map(([action, , current]) => [action, current]), [
     [chrome.msg("menuTogglePins"), chrome.msg("shortcutNone")],
     [chrome.msg("copyUrl"), chrome.msg("shortcutNone")],
+    [chrome.msg("switchRecent"), chrome.msg("shortcutNone")],
+    [chrome.msg("switchRecentBack"), chrome.msg("shortcutNone")],
   ]);
   const names = await chrome.run(async () => (await globalThis.chrome.commands.getAll()).map(({ name }) => name).filter((name) => !name.startsWith("_")));
   assert.equal(names.length, rows.length, "すべてのショートカットを載せる");
+
+  const command = await chrome.runInExtensionPage("options.html", () => document.getElementById("ctrl-tab-command").textContent);
+  await chrome.run(() => globalThis.chrome.tabs.create({ url: "chrome://extensions/" }).then(() => {}));
+  await chrome.runInPage("chrome://extensions/", `async () => { while (!chrome.developerPrivate) await new Promise((r) => setTimeout(r, 20)); ${command} }`);
+  const assigned = async () => {
+    const commands = await chrome.run(() => globalThis.chrome.commands.getAll());
+    return commands.filter(({ name }) => name.startsWith("switch-")).map(({ shortcut }) => shortcut);
+  };
+  await until(async () => (await assigned()).every(Boolean), "Ctrl+Tab の割り当て");
+  assert.equal(new Set(await assigned()).size, 2, "載せたコマンドで、2 つのキーを割り当てられる");
 });

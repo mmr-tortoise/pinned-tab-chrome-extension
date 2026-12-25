@@ -49,7 +49,7 @@ When Chrome starts, pinned tabs don't load. Only the ones you select do.
 • It's still the Chrome you know
 Works with tab groups, Chrome's own pinned tabs, and tabs outside groups, in vertical or horizontal tabs.
 • Keyboard shortcuts
-Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. You can also set keys to pin a tab and to copy its URL.
+Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. You can also set keys to pin a tab, to copy its URL, and to switch between your loaded tabs, most recently used first.
 • Take your setup with you
 Export your pins and settings to a JSON file and import it on another computer.
 
@@ -94,7 +94,7 @@ Chrome を起動した直後は、固定したタブを読み込みません。�
 • いつもの Chrome のまま使える
 タブグループ、Chrome 標準の固定タブ、グループに入れないタブのどれにも対応しています。タブの並びは縦でも横でも使えます。
 • キーボードで操作できる
-Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。タブを固定する操作と、URL のコピーにもキーを割り当てられます。
+Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。タブを固定する操作、URL のコピー、最近使った順のタブの切り替えにもキーを割り当てられます。
 • 設定を持ち運べる
 登録したタブと設定を JSON ファイルに書き出し、別のパソコンで読み込めます。
 
@@ -140,6 +140,8 @@ Keep the tabs a user chooses in place as pins: a pin stays in the tab strip when
 | `alarms` | `Checks once a minute for pins that have not been used for the time the user set, so that they can be suspended.` |
 | `favicon` | `Shows each site's icon on the tab of a suspended pin, using Chrome's local favicon cache, so that no request is sent to the site.` |
 | `contextMenus` | `Adds items to the right-click menu of tabs to pin or unpin a tab or group and to edit a pin.` |
+| `activeTab` | `When the user presses the shortcut to switch between recently used tabs, gives access to the current page only, so that the list of tabs can be shown on top of it. The page's contents are not read.` |
+| `scripting` | `Shows the list of recently used tabs on top of the current page while the user holds the shortcut. The script is part of the package. It only draws the list and handles the keys and clicks used to choose a tab.` |
 
 **リモートコード:** 使用していない（No, I am not using remote code）
 

@@ -134,21 +134,29 @@ export function misplacedPins(group, session, tabs) {
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/**
- * 直前に使っていたタブ。通常タブと起動中のピンから選び、無ければ null。
- * 使った順の記録に無いタブは、Chrome が持つ最終使用時刻で並べる。ただし、いま選ばれている
- * タブは、閉じた反動で Chrome が選んだだけなので最後に回す。
- */
-export function pickNextTab(tabs, recent, isSuspendedPin) {
+/** 最近使った順に並べる。記録に無いタブは、その後ろに、Chrome が持つ最終使用時刻の新しい順で並べる。 */
+function sortByRecentUse(tabs, recent) {
   const rank = (tab) => {
     const i = recent.findIndex((r) => r.tabId === tab.id);
     return i === -1 ? Infinity : i;
   };
-  const [next] = tabs
-    .filter((tab) => !isSuspendedPin(tab))
-    .sort(
-      (a, b) =>
-        compare(rank(a), rank(b)) || compare(a.active, b.active) || compare(b.lastAccessed ?? 0, a.lastAccessed ?? 0),
-    );
-  return next ?? null;
+  return tabs.toSorted(
+    (a, b) =>
+      compare(rank(a), rank(b)) || compare(a.active, b.active) || compare(b.lastAccessed ?? 0, a.lastAccessed ?? 0),
+  );
+}
+
+/**
+ * 直前に使っていたタブ。通常タブと起動中のピンから選び、無ければ null。
+ * 使った順の記録に無いタブのうち、いま選ばれているタブは、閉じた反動で Chrome が選んだだけなので最後に回す。
+ */
+export function pickNextTab(tabs, recent, isSuspendedPin) {
+  const candidates = tabs.filter((tab) => !isSuspendedPin(tab));
+  return sortByRecentUse(candidates, recent)[0] ?? null;
+}
+
+/** 切り替え一覧に並べるタブ。今のタブを先頭に、起動中のタブを最近使った順に返す。 */
+export function loadedTabs(tabs, recent, isSuspendedTab) {
+  const others = tabs.filter((tab) => !tab.active && !isSuspendedTab(tab));
+  return [...tabs.filter((tab) => tab.active), ...sortByRecentUse(others, recent)];
 }

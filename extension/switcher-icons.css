@@ -1,0 +1,12 @@
+/* 1 件の高さは、lib/switcher.js の ROW に合わせる。 */
+body {
+  margin: 0;
+}
+
+img {
+  display: block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 38px;
+  padding: 11px 0;
+}

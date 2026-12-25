@@ -4,6 +4,7 @@ import {
   dividerIndex,
   firstNormalIndex,
   groupIndex,
+  loadedTabs,
   misplacedGroup,
   misplacedPins,
   misplacedUngrouped,
@@ -170,4 +171,17 @@ test("まとめて閉じる通常タブに、ピン、固定タブ、区切り�
   assert.deepEqual(ids(at(1, tab(1, -1, pinned), tab(2, 10), tab(3), tab(4), tab(5), tab(6), tab(7, 20))), [6, 7]);
   assert.deepEqual(ids(at(2, tab(8, -1, pinned), tab(9))), [9], "別のウィンドウの固定タブも残す");
   assert.deepEqual(ids(at(1, tab(1, -1, pinned), tab(5))), []);
+});
+
+test("切り替え一覧は、今のタブを先頭に、起動中のタブを最近使った順に並べる", () => {
+  const tabs = [
+    { id: 1, active: false, lastAccessed: 10 },
+    { id: 2, active: true },
+    { id: 3, active: false, discarded: true },
+    { id: 4, active: false },
+    { id: 5, active: false, lastAccessed: 20 },
+  ];
+  const ids = (recent) => loadedTabs(tabs, recent.map((tabId) => ({ tabId })), (tab) => tab.discarded).map((tab) => tab.id);
+  assert.deepEqual(ids([4, 3, 2]), [2, 4, 5, 1], "記録に無いタブは、最後に使った時刻の新しい順で後ろに並べる");
+  assert.deepEqual(ids([1, 4]), [2, 1, 4, 5]);
 });

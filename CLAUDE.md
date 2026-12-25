@@ -17,11 +17,12 @@ Chrome のタブグループ、固定タブ、区切りより上のタブを、�
 
 - **外部へ通信しない。** `fetch` などの通信、外部の CDN やフォント、解析ツールを入れない。CSP の `connect-src 'none'` を緩めない。
 - **`storage.sync` を使わない。** Chrome の同期で外部に出るため、`storage.local` と `storage.session` だけを使う。
-- **権限を増やさない。** `tabs`、`tabGroups`、`storage`、`alarms`、`favicon`、`contextMenus` のみ。`host_permissions` と content script は使わない。増やす必要が出たら、先にユーザーに確認する。
+- **権限を増やさない。** `tabs`、`tabGroups`、`storage`、`alarms`、`favicon`、`contextMenus`、`activeTab`、`scripting` のみ。`host_permissions` と content script は使わない。増やす必要が出たら、先にユーザーに確認する。
+- **ページの中身を読まない。** `activeTab` と `scripting` は、切り替え一覧（`lib/switcher.js`）をキーが押されたページに重ねるためだけに使う。ほかのタブの題名や URL を、ページから読めるところに置かない。
 - **作業中のタブを遷移させない。** `tabs.update` で URL を変えてよいのは、ピンと、拡張が作った代替ページや区切りだけ。
 - **扱う情報を変えたら、[PRIVACY.md](PRIVACY.md) とストアの申告も直す。** 食い違うと、ストアから外されることがある。
 - **実行時の依存ライブラリとビルド工程を入れない。** 素の JavaScript（ES Modules）で書く。`npm run package` も、`key` を除いて zip にするだけ。`package.json` の `devDependencies` は検査用で、`extension/` から読み込まない。
-- スペース管理や独自のタブ一覧など、設計書の「やらないこと」を足さない。
+- スペース管理や、切り替え一覧のほかの独自のタブ一覧など、設計書の「やらないこと」を足さない。
 
 ## Chrome の挙動で間違えやすい点
 
@@ -44,6 +45,10 @@ Chrome 159 で実際に確認したもの。
 - メニューの文の `&` は、記号とみなされて消える。Chrome が拡張の名前で作るサブメニューも同じなので、`&&` にした名前で自分で作る（`background.js` の `menuItems`）。
 - タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - `commands` の `suggested_key` に Chrome が使っているキーを書いても、何も言わずに無視される。割り当ては拡張から変えられず、利用者が `chrome://extensions/shortcuts` で変える。
+- `Ctrl+Tab` は Chrome の割り当て画面では入力できない。拡張機能の管理画面で `developerPrivate.updateExtensionCommand` を呼ぶと割り当てられる。
+- `activeTab` は、本物のキーやメニューの操作でだけもらえる。テストで `onCommand` を起こしてももらえないので、E2E では `launch` の `hosts` で代わりの権限を足す。
+- ポップアップは出るまで約 0.3 秒かかり、macOS ではキーを離したことを受け取れない。押している間だけ出す画面には使えない（Linux では動くので、気づきにくい）。
+- ページで `pointerdown` を打ち消すと、その後の `mousedown` と `mouseup` は届かない。
 - 開いた直後のポップアップで `navigator.clipboard` を使うと失敗する。`copy` イベントと `document.execCommand("copy")` なら、権限なしで書き込める。
 - `runtime.getContexts` で開いているポップアップを探すとき、`windowIds` で絞ると見つからない。ポップアップの `windowId` は -1 になる。
 - Service Worker は随時停止する。状態をグローバル変数だけに置かず、`storage.session` に保存する。
