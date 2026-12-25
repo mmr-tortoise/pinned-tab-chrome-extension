@@ -8,7 +8,7 @@
 
 ## ストアの掲載情報
 
-Arc と Dia の名前は、長い説明にだけ書く。検索の言葉を登録する欄は無い。拡張の名前と短い説明には入れず、長い説明でも同じ名前を 5 回以上は書かない（ストアの決まりで、似た製品の名前を短い説明に出すことや、同じ言葉の繰り返しは避けるため）。
+検索の言葉を登録する欄は無いので、Arc と Dia の名前は、短い説明（`_locales` の `extDescription`）と長い説明の文の中に書く。公式の製品や公認だと誤解させないように、「〜のような」「着想を得た」と書き、関係がないことも明記する。同じ名前を 5 回以上は書かない（同じ言葉の不自然な繰り返しは、ストアの規約違反になる）。
 
 - **カテゴリ:** ワークフローとプランニング（Workflow & Planning）
 - **言語ごとの画像:** `screenshots/` の `en-*.png` を英語に、`ja-*.png` を日本語に載せる（1280×800）
@@ -19,41 +19,42 @@ Arc と Dia の名前は、長い説明にだけ書く。検索の言葉を登�
 ### 説明（英語）
 
 ```text
-Keep the sites you use every day in one place, without keeping them all in memory.
+Arc- and Dia-style pinned tabs for Chrome.
 
-Pinned Tabs & Groups turns tabs into pins. Close a pin and it stays where it is, suspended. Click it and the page opens again.
+Give the sites you use every day a reserved seat in your browser, apart from your temporary tabs. They stay put like bookmarks, and you work in them like tabs. The best of both.
 
-INSPIRED BY ARC AND DIA
-If you like how pinned tabs work in the Arc and Dia browsers, this extension brings that way of working to Chrome:
-• Pins stay together at the top, above a divider. Regular tabs go below it
-• Closing a pin puts it to sleep instead of removing it. Select it to go back to the page you pinned
-• When you're done, clear away all regular tabs at once and keep your pins
-Switching between profiles is not supported yet. Each Chrome profile has its own pins.
-
-WHAT IT DOES
-• Pins survive closing: Cmd+W or Ctrl+W suspends a pin instead of losing it
-• Frees up memory: pins you haven't used for 30 minutes are suspended automatically. You can change the time or turn it off
-• Quiet startup: when Chrome starts, pins stay suspended and load nothing until you click them
-• Works with Chrome's own tab strip: use tab groups, pinned tabs, or plain tabs above a divider, in horizontal or vertical tabs
-• Back up and move: export your pins and settings to a JSON file, edit it if you like, and import it again
+WHAT YOU GET
+• They don't disappear when you close them
+Press Cmd+W or Ctrl+W and the tab stays in its place. Select it again to go right back to the page you pinned.
+• They don't mix with temporary tabs
+Pinned tabs stay together above a divider, and everything else opens below it. When you're done, close everything below in one go.
+• Keep as many as you like
+Tabs you haven't used for 30 minutes are suspended to free up memory. You can change the time or turn it off.
+• Light startup
+When Chrome starts, pinned tabs don't load. Only the ones you select do.
+• It's still the Chrome you know
+Works with tab groups, Chrome's own pinned tabs, and tabs outside groups, in vertical or horizontal tabs.
+• Take your setup with you
+Export your pins and settings to a JSON file and import it on another computer.
 
 HOW TO START
-1. Right-click a tab and choose "Pinned Tabs & Groups"
-2. Choose "Add to pins / Remove from pins", or "Add to new pinned group…"
-3. Click the toolbar icon to see all your pins
+1. Right-click a tab and choose "Pinned Tabs & Groups".
+2. Choose "Add to pins / Remove from pins" or "Add to new pinned group…".
+3. Click the toolbar icon to see all your pins.
 
 PRIVACY
 The extension makes no network requests of its own. Your pins and settings stay in your Chrome, and it does not read the contents of web pages.
 
 BEFORE YOU REMOVE THE EXTENSION
-Suspended pins show a page provided by the extension, so their tabs close or stop opening once it is gone. Open Settings, export your pins, and click "Restore all pinned pages" first.
+Open Settings, export your pins, and click "Restore all pinned pages" first. Otherwise, the tabs of suspended pins will close or stop opening.
 
 GOOD TO KNOW
-• Pins live in one window
-• Chrome asks for confirmation when you close one of its own pinned tabs, so those need the shortcut twice
-• Not available in Incognito windows
+• Switching between profiles is not supported yet. Each Chrome profile has its own pins.
+• Pins live in one window.
+• Chrome asks for confirmation when you close one of its own pinned tabs, so those need the shortcut twice.
+• Not available in Incognito windows.
 
-This is an independent project. It is not affiliated with or endorsed by The Browser Company, the maker of Arc and Dia.
+This is an independent project. It is inspired by Arc and Dia, but not affiliated with or endorsed by their maker, The Browser Company.
 
 The source code is on GitHub under the MIT License.
 ```
@@ -61,41 +62,42 @@ The source code is on GitHub under the MIT License.
 ### 説明（日本語）
 
 ```text
-毎日使うサイトを決まった場所に置いておけます。使っていない間は、メモリを空けます。
+Arc や Dia のような固定タブを、Chrome で使えるようにする拡張機能です。
 
-「Pinned Tabs & Groups」は、タブを「ピン」にする拡張機能です。ピンは、閉じても休止した状態で同じ場所に残り、クリックすると元のページが開きます。
+よく使うサイトを、一時的なタブとは別に、いつも同じ場所に置いておけます。ブックマークのようになくならず、タブのようにそのまま作業を続けられる。ブックマークとタブのいいとこ取りをした、ブラウザの「特等席」です。
 
-Arc と Dia に着想を得ました
-Arc や Dia ブラウザの Pinned Tab のような使い方を、Chrome でできるようにします。
-• ピンは区切りより上にまとまり、通常のタブはその下に並びます
-• ピンは閉じても消えずに休止し、選ぶとピンにしたページに戻ります
-• 用が済んだら、ピンを残して通常のタブだけを一度に片付けられます
-プロファイルの切り替えには、まだ対応していません。ピンは Chrome のプロファイルごとに別々です。
+■ できること
+• 閉じてもなくならない
+Cmd+W や Ctrl+W で閉じても、タブは同じ場所に残ります。もう一度選べば、登録したページにすぐ戻れます。
+• 一時的なタブと混ざらない
+固定したタブは区切り線の上にまとまり、調べものなどで開いたタブはその下に並びます。作業が終わったら、下のタブだけをまとめて閉じられます。
+• たくさん置いても重くならない
+30 分使わなかったタブは自動で休止し、メモリを空けます。時間は変更でき、オフにもできます。
+• 起動が軽い
+Chrome を起動した直後は、固定したタブを読み込みません。選んだタブだけを開きます。
+• いつもの Chrome のまま使える
+タブグループ、Chrome 標準の固定タブ、グループに入れないタブのどれにも対応しています。タブの並びは縦でも横でも使えます。
+• 設定を持ち運べる
+登録したタブと設定を JSON ファイルに書き出し、別のパソコンで読み込めます。
 
-できること
-• 閉じても残る: Cmd+W や Ctrl+W で閉じても、ピンは消えずに休止します
-• メモリを空ける: 30 分使わなかったピンは、自動で休止します。時間は変えられ、オフにもできます
-• 起動が静か: Chrome を起動しても、クリックするまで読み込みません
-• Chrome のタブのまま使える: タブグループ、固定タブ、区切りより上のタブのどれでもピンにできます。縦のタブにも対応しています
-• 控えと引っ越し: ピンと設定を JSON ファイルに書き出し、編集して読み込み直せます
+■ 使い方
+1. タブを右クリックして「Pinned Tabs & Groups」を選びます。
+2. 「ピンにする / 登録を外す」または「新しい固定グループに入れる…」を選びます。
+3. ツールバーのアイコンをクリックすると、登録したタブの一覧が開きます。
 
-はじめ方
-1. タブを右クリックして「Pinned Tabs & Groups」を選びます
-2. 「ピンにする / 登録を外す」か「新しい固定グループに入れる…」を選びます
-3. ツールバーのアイコンを押すと、ピンの一覧が出ます
+■ プライバシー
+拡張機能が外部と通信することはありません。登録したタブと設定は、お使いの Chrome の中だけに保存されます。ページの内容を読み取ることもありません。
 
-プライバシー
-拡張機能が外部と通信することはありません。ピンと設定はお使いの Chrome の中にだけ保存し、ページの中身は読み取りません。
+■ 削除する前に
+先に「設定」でエクスポートし、「代替ページをすべて元のページに戻す」を押してください。そのまま削除すると、休止中のタブは閉じられるか、開けなくなります。
 
-削除する前に
-休止中のピンは、拡張機能が用意したページを表示しています。そのまま削除すると、タブは閉じられるか、開けなくなります。先に「設定」でエクスポートし、「代替ページをすべて元のページに戻す」を押してください。
+■ ご利用にあたって
+• プロファイルの切り替えには、まだ対応していません。登録したタブは、Chrome のプロファイルごとに別々です。
+• 固定したタブを置けるウィンドウは 1 つです。
+• Chrome 標準の固定タブは、閉じるときに Chrome の確認が出るため、ショートカットを 2 回押す必要があります。
+• シークレットウィンドウでは使えません。
 
-知っておくこと
-• ピンを置けるウィンドウは 1 つです
-• Chrome の固定タブは、閉じるときに Chrome が確認を出すので、ショートカットを 2 回押します
-• シークレットウィンドウでは使えません
-
-個人が作った拡張機能です。Arc と Dia を開発する The Browser Company とは関係がなく、承認も受けていません。
+個人が開発している拡張機能です。Arc と Dia に着想を得ていますが、開発元の The Browser Company とは関係ありません。
 
 ソースコードは GitHub で公開しています（MIT ライセンス）。
 ```

@@ -1,7 +1,7 @@
 {
   "lang": { "message": "ja" },
   "extName": { "message": "Pinned Tabs & Groups" },
-  "extDescription": { "message": "タブを、閉じても残り、メモリを食わないピンにする" },
+  "extDescription": { "message": "Arc や Dia のような固定タブを Chrome に。一時的なタブとは別に、いつも同じ場所に置いておけて、閉じても最初の画面にすぐ戻れる。ブックマークとタブのいいとこ取りをした、ブラウザの「特等席」です。" },
   "separator": { "message": "、" },
   "pinnedTabs": { "message": "固定タブ" },
   "ungrouped": { "message": "グループなし" },
