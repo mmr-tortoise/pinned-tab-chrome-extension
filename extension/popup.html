@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="color-scheme" content="light dark">
+    <title>固定グループ</title>
+    <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <main id="groups"></main>
+    <p id="hint" hidden>
+      ピンにしたタブは、閉じても残ります。タブを右クリックして「固定」を選ぶか、下のボタンで登録してください。「タブを新しいグループに追加」で作ったグループは、ここから固定グループにできます。
+    </p>
+    <p id="message" role="status"></p>
+    <footer id="undo" hidden>
+      <span></span>
+      <button type="button">元に戻す</button>
+    </footer>
+    <footer id="actions">
+      <button type="button" id="register-tab" hidden>今のタブをピンにする</button>
+      <button type="button" id="suspend-all" hidden>今すぐすべて休止</button>
+      <button type="button" id="settings">設定</button>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,131 @@
+:root {
+  --line: color-mix(in srgb, CanvasText 14%, transparent);
+  --hover: color-mix(in srgb, CanvasText 8%, transparent);
+  --muted: color-mix(in srgb, CanvasText 65%, transparent);
+  --error: light-dark(#b3261e, #f2b8b5);
+}
+
+body {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  font: 14px/1.7 system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0 0 32px;
+  font-size: 20px;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+section {
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+
+p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+button,
+input {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: var(--hover);
+}
+
+button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 1px;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+#minutes {
+  width: 80px;
+  text-align: right;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#preview {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#preview ul {
+  margin: 8px 0 16px;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.choice p {
+  margin: 0;
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+[role="status"] {
+  margin: 12px 0 0;
+  color: CanvasText;
+  white-space: pre-line;
+}
+
+[role="status"]:empty {
+  display: none;
+}
+
+[role="status"].error {
+  color: var(--error);
+}
+
+[hidden] {
+  display: none;
+}

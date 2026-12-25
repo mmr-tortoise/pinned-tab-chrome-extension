@@ -1,0 +1,168 @@
+// 構成のエクスポートとインポート。Chrome API を呼ばない純粋関数だけを置く。
+
+import { addGroup, isBuiltInGroup, isSuspendMinutes, normalizeUrl, PINNED_GROUP_ID, UNGROUPED_GROUP_ID } from "./config.js";
+
+const VERSION = 1;
+const COLORS = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
+
+/** エクスポートする形にする。内部 ID は含めない。 */
+export function exportConfig(config) {
+  const toPins = ({ pins }) => pins.map(({ title, url, keepAwake }) => ({ title, url, keepAwake }));
+  const pinsOf = (id) => toPins(config.groups.find((g) => g.id === id));
+  return {
+    version: VERSION,
+    settings: { suspendAfterMinutes: config.settings.suspendAfterMinutes },
+    pinnedTabs: pinsOf(PINNED_GROUP_ID),
+    groups: config.groups
+      .filter((g) => !isBuiltInGroup(g.id))
+      .map((g) => ({ title: g.title, color: g.color, collapsed: g.collapsed, pins: toPins(g) })),
+    ungroupedPins: pinsOf(UNGROUPED_GROUP_ID),
+  };
+}
+
+function check(condition, where, message) {
+  if (!condition) throw new Error(`${where}: ${message}`);
+}
+
+function readObject(value, where, keys) {
+  check(typeof value === "object" && value !== null && !Array.isArray(value), where, "{ } の形ではありません");
+  const unknown = Object.keys(value).find((key) => !keys.includes(key));
+  check(unknown === undefined, where, `知らない項目「${unknown}」があります`);
+  return value;
+}
+
+function readList(value, where, readItem) {
+  check(Array.isArray(value), where, "[ ] の形ではありません");
+  return value.map((item, i) => readItem(item, `${where} の ${i + 1} 番目`));
+}
+
+function readBoolean(value, where) {
+  check(typeof value === "boolean", where, "true か false にしてください");
+  return value;
+}
+
+function readPin(value, where) {
+  const { title, url, keepAwake = false } = readObject(value, where, ["title", "url", "keepAwake"]);
+  const normalized = typeof url === "string" ? normalizeUrl(url) : null;
+  check(normalized, where, `登録できない URL です（${url ?? "url がありません"}）`);
+  check(title === undefined || typeof title === "string", where, "title が文字ではありません");
+  return {
+    title: title?.replace(/\s+/g, " ").trim() || normalized,
+    url: normalized,
+    keepAwake: readBoolean(keepAwake, `${where} の keepAwake`),
+  };
+}
+
+function readGroup(value, where) {
+  const keys = ["title", "color", "collapsed", "pins"];
+  const { title = "", color = "grey", collapsed = false, pins = [] } = readObject(value, where, keys);
+  check(typeof title === "string", where, "title が文字ではありません");
+  check(COLORS.includes(color), where, `使えない色「${color}」です。${COLORS.join("、")} のどれかにしてください`);
+  return {
+    title,
+    color,
+    collapsed: readBoolean(collapsed, `${where} の collapsed`),
+    pins: readList(pins, `${where} の pins`, readPin),
+  };
+}
+
+/**
+ * エクスポートされた JSON を読み、ID の無い構成にして返す。1 つでも不正なら、場所と理由の付いた Error を投げる。
+ * 手で編集しやすいよう、version、url 以外は省略できる。ピンの無いグループは取り除く。
+ */
+export function parseImport(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`JSON として読めません（${error.message}）`);
+  }
+  const keys = ["version", "settings", "pinnedTabs", "groups", "ungroupedPins"];
+  const { version, settings = {}, pinnedTabs = [], groups = [], ungroupedPins = [] } = readObject(data, "ファイル全体", keys);
+  check(version === VERSION, "version", `${VERSION} にだけ対応しています`);
+  const { suspendAfterMinutes: minutes } = readObject(settings, "settings", ["suspendAfterMinutes"]);
+  check(minutes === undefined || isSuspendMinutes(minutes), "settings の suspendAfterMinutes", "0 から 1440 の整数にしてください");
+  return {
+    settings: minutes === undefined ? {} : { suspendAfterMinutes: minutes },
+    groups: [
+      { id: PINNED_GROUP_ID, pins: readList(pinnedTabs, "pinnedTabs", readPin) },
+      ...readList(groups, "groups", readGroup).filter((g) => g.pins.length > 0),
+      { id: UNGROUPED_GROUP_ID, pins: readList(ungroupedPins, "ungroupedPins", readPin) },
+    ],
+  };
+}
+
+/** 同じ場所とみなせるグループか。固定グループどうしは、名前で比べる。 */
+const isSameGroup = (a, b) => (isBuiltInGroup(a.id) || isBuiltInGroup(b.id) ? a.id === b.id : a.title === b.title);
+
+/**
+ * 今の構成を、読み込んだものに置き換えた構成を返す。
+ * URL が同じピンは ID を引き継ぐので、開いているタブもそのまま使われる。
+ */
+export function replaceConfig(config, imported, newId = () => crypto.randomUUID()) {
+  const rest = config.groups.flatMap((group) => group.pins.map((pin) => ({ group, pin })));
+  const former = new Map();
+  // 同じ URL のピンが複数あれば、同じグループのものから先に対応付ける。
+  for (const matches of [isSameGroup, () => true]) {
+    for (const group of imported.groups) {
+      for (const pin of group.pins) {
+        const i = former.has(pin) ? -1 : rest.findIndex((r) => r.pin.url === pin.url && matches(r.group, group));
+        if (i !== -1) former.set(pin, rest.splice(i, 1)[0]);
+      }
+    }
+  }
+
+  // グループも、名前が同じものか、引き継ぐピンが入っていたものを使い続ける。
+  const ids = new Map();
+  const canUse = (g) => !isBuiltInGroup(g.id) && ![...ids.values()].includes(g.id);
+  const fixed = imported.groups.filter((g) => !isBuiltInGroup(g.id));
+  for (const findFormer of [
+    (group) => config.groups.find((g) => canUse(g) && g.title === group.title),
+    (group) => group.pins.map((pin) => former.get(pin)?.group).find((g) => g && canUse(g)),
+  ]) {
+    for (const group of fixed) {
+      const id = ids.has(group) ? null : findFormer(group)?.id;
+      if (id) ids.set(group, id);
+    }
+  }
+
+  const toPins = (group) => group.pins.map((pin) => ({ id: former.get(pin)?.pin.id ?? newId(), ...pin }));
+  return {
+    ...config,
+    settings: { ...config.settings, ...imported.settings },
+    groups: imported.groups.map((group) =>
+      isBuiltInGroup(group.id)
+        ? { ...config.groups.find((g) => g.id === group.id), pins: toPins(group) }
+        : { id: ids.get(group) ?? newId(), ...group, pins: toPins(group) },
+    ),
+  };
+}
+
+/**
+ * 今の構成に、読み込んだピンを加えた構成を返す。設定は変えない。
+ * 同じ名前の固定グループがあれば、その末尾に加える。そこに同じ URL のピンがあれば加えない。
+ */
+export function addToConfig(config, imported, newId = () => crypto.randomUUID()) {
+  const next = structuredClone(config);
+  for (const group of imported.groups) {
+    const to = next.groups.find((g) => isSameGroup(g, group));
+    const pins = group.pins
+      .filter((pin) => !to?.pins.some((p) => p.url === pin.url))
+      .map((pin) => ({ id: newId(), ...pin }));
+    if (pins.length === 0) continue;
+    if (to) to.pins.push(...pins);
+    else addGroup(next, { id: newId(), ...group, pins });
+  }
+  return next;
+}
+
+/** 2 つの構成を比べ、加わったピン、無くなったピン、両方にあるピンを返す。 */
+export function comparePins(before, after) {
+  const [old, now] = [before, after].map((config) => config.groups.flatMap((g) => g.pins));
+  const has = (pins, { id }) => pins.some((p) => p.id === id);
+  return {
+    added: now.filter((pin) => !has(old, pin)),
+    removed: old.filter((pin) => !has(now, pin)),
+    kept: now.filter((pin) => has(old, pin)),
+  };
+}

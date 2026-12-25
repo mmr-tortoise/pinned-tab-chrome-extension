@@ -1,0 +1,682 @@
+// イベントの受付と処理の直列化。
+// タブのイベントは続けて届くため、状態を読み書きする処理は 1 件ずつ順番に実行する。
+
+import {
+  addGroup,
+  createGroup,
+  createPin,
+  findPin,
+  hasPins,
+  isBuiltInGroup,
+  isRegistrableUrl,
+  isSuspendMinutes,
+  loadConfig,
+  normalizeUrl,
+  PINNED_GROUP_ID,
+  saveConfig,
+  UNGROUPED_GROUP_ID,
+} from "./lib/config.js";
+import { canSuspend, pickIdlePins, SETTLE_MS } from "./lib/idle.js";
+import { NO_GROUP, passDivider, pickNextTab, UNGROUPED_AREA, withAreas } from "./lib/layout.js";
+import { findHomeWindow, matchTabs, readStrip, restoreRemoved, withRestoredAreas } from "./lib/reconcile.js";
+import {
+  clearSession,
+  emptySession,
+  forgetTab,
+  loadLinks,
+  loadSession,
+  recordActivation,
+  recordClosed,
+  replaceTabId,
+  saveSession,
+  skipNextActivation,
+  tabIdOfPin,
+} from "./lib/session.js";
+import {
+  createPlaceholder,
+  DIVIDER,
+  fillPins,
+  getTab,
+  isDivider,
+  isPlaceholder,
+  isStripEditable,
+  isSuspended,
+  moveOut,
+  pinIdOfPlaceholder,
+  placeGroups,
+  placeholderUrl,
+  protectPins,
+  putInGroup,
+  queryWindow,
+  releasePlaceholders,
+  repairDivider,
+  suspendPin,
+  suspendPlaceholders,
+  updateGroup,
+} from "./lib/tabs.js";
+import { addToConfig, comparePins, parseImport, replaceConfig } from "./lib/transfer.js";
+
+// ドラッグや一括操作では、続けてイベントが届く。落ち着いてから 1 回だけ取り込む。
+const SYNC_DELAY_MS = 200;
+// Chrome の起動時、復元中のタブが増えなくなるのを確かめる間隔。
+const RESTORE_CHECK_MS = 200;
+const IDLE_ALARM = "idle";
+
+let queue = Promise.resolve();
+
+/**
+ * 状態を読み込んで処理し、保存する。前の処理が失敗しても次へ進む。
+ * Chrome の起動や拡張の再読み込みの後は、最初に照合する。ウィンドウがまだ無ければ何もしない。
+ */
+function run(handler) {
+  const result = queue.then(async () => {
+    const session = (await loadSession()) ?? (await startSession());
+    if (!session) return undefined;
+    try {
+      return await handler(session);
+    } finally {
+      if (session.ended) await clearSession();
+      else await saveSession(session);
+    }
+  });
+  queue = result.catch((error) => console.error(error));
+  return result;
+}
+
+let syncTimer;
+function scheduleSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => run(syncStrip), SYNC_DELAY_MS);
+}
+
+let idleTimer;
+/** 落ち着くのを待って休止する。待つ間に Service Worker が止まっても、1 分ごとの確認で休止する。 */
+function scheduleSuspend() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => run(suspendIdlePins), SETTLE_MS + 100);
+}
+
+// --- イベント ---
+
+// 起動、更新、有効化のどれでも、動き出したら照合する。照合済みなら何も起きない。
+run(() => {});
+chrome.runtime.onInstalled.addListener(() => run(() => {}));
+chrome.runtime.onStartup.addListener(() => run(() => {}));
+
+chrome.windows.onCreated.addListener(() => run(() => {}), { windowTypes: ["normal"] });
+chrome.windows.onRemoved.addListener(() => run(onWindowClosed), { windowTypes: ["normal"] });
+
+// Service Worker が動き出すたびに作り直すと、いつまでも鳴らないことがある。無いときだけ作る。
+chrome.alarms.get(IDLE_ALARM).then((alarm) => alarm ?? chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 1 }));
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === IDLE_ALARM) run(suspendIdlePins);
+});
+
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  run(async (session) => {
+    if (tabId === session.dividerId) await leaveDivider(session);
+    else recordActivation(session, tabId, windowId);
+    await suspendPlaceholders(run);
+  });
+});
+
+chrome.tabs.onReplaced.addListener((addedId, removedId) => {
+  run((session) => replaceTabId(session, addedId, removedId));
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.url) {
+    run((session) => {
+      if (session.tabs[tabId]) session.tabs[tabId].url = change.url;
+      // 固定した時点では登録できないページだった。または、区切りで別のページが開かれた。
+      else if (tab.pinned || tabId === session.dividerId) scheduleSync();
+    });
+  }
+  if (change.status === "complete") {
+    run(async (session) => {
+      if (isPlaceholder(tab.url) || isDivider(tab.url)) await suspendPlaceholders(run);
+      if (!session.tabs[tabId]?.suspendSoon) return;
+      session.tabs[tabId].idleSince = Date.now();
+      scheduleSuspend();
+    });
+  }
+  if (change.groupId !== undefined || change.pinned !== undefined) scheduleSync();
+});
+
+chrome.tabs.onRemoved.addListener((tabId, { windowId, isWindowClosing }) => {
+  run((session) => onTabClosed(session, tabId, windowId, isWindowClosing));
+});
+
+chrome.tabs.onCreated.addListener((tab) => {
+  run((session) => onTabCreated(session, tab));
+});
+
+chrome.tabs.onMoved.addListener(scheduleSync);
+chrome.tabs.onAttached.addListener(scheduleSync);
+chrome.tabGroups.onUpdated.addListener(scheduleSync);
+chrome.tabGroups.onMoved.addListener(scheduleSync);
+
+chrome.runtime.onMessage.addListener(({ type, ...params }, _sender, sendResponse) => {
+  if (!Object.hasOwn(operations, type)) return false;
+  const toError = (error) => ({ error: error.message });
+  // 失敗はポップアップに表示する。run まで伝えると、拡張のエラー一覧にも残ってしまう。
+  run((session) => operations[type](session, params).catch(toError)).then(
+    (result) => sendResponse(result ?? {}),
+    (error) => sendResponse(toError(error)),
+  );
+  return true;
+});
+
+// --- 起動時の照合 ---
+
+/** 残っているタブを構成と照合し、足りないピンを作る。ウィンドウが無ければ null。 */
+async function startSession() {
+  const tabs = await waitForTabs();
+  if (!tabs) return null;
+  const config = await loadConfig();
+  const links = await loadLinks(tabs);
+  const chromeGroups = await chrome.tabGroups.query({});
+  const restored = tabs.map((t) => ({
+    ...t,
+    placeholderOf: isPlaceholder(t.url) ? pinIdOfPlaceholder(t.url) : null,
+    divider: isDivider(t.url || t.pendingUrl),
+  }));
+  const home = findHomeWindow(config, restored, chromeGroups, links) ?? (await defaultHomeWindow(tabs));
+  const match = matchTabs(config, withRestoredAreas(restored, home), chromeGroups, links);
+  const dividers = restored.filter((t) => t.divider);
+
+  const session = emptySession();
+  session.windowId = home;
+  session.dividerId = dividers.find((t) => t.windowId === home)?.id ?? null;
+  session.recent = restored.filter((t) => t.active && !t.divider).map((t) => ({ tabId: t.id, windowId: t.windowId }));
+  session.groups = match.groups;
+  for (const [tabId, pinId] of Object.entries(match.tabs)) {
+    const tab = tabs.find((t) => t.id === Number(tabId));
+    session.tabs[tabId] = { pinId, url: tab.url };
+    // 起動時は元のページに揃える。復元された代替ページは、読み込み直さないと題名が戻らない。
+    // 表示中のページと、拡張を再読み込みしただけのときの起動中のピンには触らない。
+    if (!links && (!tab.active || isPlaceholder(tab.url))) {
+      await chrome.tabs.update(tab.id, { url: placeholderUrl(pinId) });
+    }
+  }
+
+  // 区切りも、読み込み直さないと題名が戻らない。
+  if (!links && session.dividerId !== null) await chrome.tabs.update(session.dividerId, { url: DIVIDER });
+
+  for (const tabId of match.extra) await moveOut(session, tabs.find((t) => t.id === tabId));
+  await fillPins(config, session, home);
+  const unused = dividers.map((t) => t.id).filter((id) => id !== session.dividerId);
+  await chrome.tabs.remove([...match.stale, ...unused.filter((id) => tabs.some((t) => t.id === id))]);
+  // まだ登録していない固定タブを取り込む。
+  scheduleSync();
+  return session;
+}
+
+/** ピンがまだ 1 つも無いときの置き場所。固定タブのあるウィンドウを、最後に使ったものから優先して選ぶ。 */
+async function defaultHomeWindow(tabs) {
+  const last = await lastNormalWindowId();
+  const withPinned = tabs.filter((t) => t.pinned).map((t) => t.windowId);
+  return withPinned.includes(last) ? last : (withPinned[0] ?? last);
+}
+
+/** 復元が終わるのを待って、全タブを返す。ウィンドウが無ければ null。 */
+async function waitForTabs() {
+  let count = 0;
+  for (;;) {
+    const tabs = await chrome.tabs.query({ windowType: "normal" });
+    if (tabs.length === 0) return null;
+    if (tabs.length === count) return tabs;
+    count = tabs.length;
+    await new Promise((resolve) => setTimeout(resolve, RESTORE_CHECK_MS));
+  }
+}
+
+/** 最後に使った通常ウィンドウの ID。無ければ null。 */
+async function lastNormalWindowId() {
+  const windows = await chrome.windows.getAll({ windowTypes: ["normal"] });
+  if (windows.length === 0) return null;
+  const last = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
+  return (windows.find((w) => w.id === last?.id) ?? windows[0]).id;
+}
+
+/** ピンが今あるウィンドウの ID。ピンのタブが 1 つも無ければ fallback。 */
+async function homeWindowId(session, fallback) {
+  for (const tabId of Object.keys(session.tabs)) {
+    const tab = await getTab(Number(tabId));
+    if (tab) return tab.windowId;
+  }
+  return fallback;
+}
+
+/** 固定グループのあったウィンドウが閉じられたら、最後に使ったウィンドウに作り直す。 */
+async function onWindowClosed(session) {
+  const config = await loadConfig();
+  const missing = config.groups.flatMap((g) => g.pins).some((pin) => tabIdOfPin(session, pin.id) === null);
+  if (!missing) return;
+  const windowId = await lastNormalWindowId();
+  // ウィンドウが 1 つも無ければ、次に開かれたときに照合からやり直す。
+  if (windowId === null) session.ended = true;
+  else await fillPins(config, session, windowId);
+}
+
+// --- 自動休止 ---
+
+const openPages = async () => (await chrome.tabs.query({})).filter((t) => !isPlaceholder(t.url));
+
+async function suspendIdlePins(session) {
+  const config = await loadConfig();
+  const tabs = await openPages();
+  await protectPins(config, session, tabs);
+  for (const tab of pickIdlePins(config, session, tabs)) await suspendPin(session, tab.id);
+}
+
+// --- Chrome 上の操作への対応 ---
+
+async function onTabClosed(session, tabId, windowId, isWindowClosing) {
+  const wasDivider = tabId === session.dividerId;
+  const { wasActive, pin } = forgetTab(session, tabId, windowId);
+  if (pin) recordClosed(session, pin);
+  if (isWindowClosing) return;
+
+  const tabs = await chrome.tabs.query({ windowId });
+  const hasPin = tabs.some((t) => session.tabs[t.id]);
+  const hasNormalTab = tabs.some((t) => !session.tabs[t.id] && t.id !== session.dividerId);
+  // 隣の休止中のピンが選ばれて起きるのを防ぐため、作り直すより先に移動する。
+  if (wasActive && (pin || (hasPin && !hasNormalTab))) await selectNextTab(session, tabs, windowId);
+
+  if (pin) await createPlaceholder(await loadConfig(), session, pin.pinId, windowId);
+  if (wasDivider) await placeGroups(await loadConfig(), session);
+}
+
+/** 区切りが選ばれていたら、直前のタブへ戻すか、反対側のタブへ通り抜ける。 */
+async function leaveDivider(session) {
+  const divider = await getTab(session.dividerId);
+  // 別のウィンドウへ引き出された区切りは、syncStrip が元のウィンドウへ戻す。
+  if (!divider?.active || divider.windowId !== session.windowId) return;
+  const { windowId } = divider;
+  const tabs = await chrome.tabs.query({ windowId });
+  // Ctrl+Tab は、折りたたまれたグループを飛ばす。
+  const collapsed = (await chrome.tabGroups.query({ windowId, collapsed: true })).map((g) => g.id);
+  const previous = session.recent.find((r) => r.windowId === windowId)?.tabId;
+  const next = passDivider(tabs.filter((t) => !collapsed.includes(t.groupId)), divider.id, previous);
+  try {
+    if (next === null) await selectNextTab(session, tabs, windowId);
+    else await chrome.tabs.update(next, { active: true });
+  } catch (error) {
+    // 区切りをドラッグしている間は、選び直せない。終わってから戻す。
+    if (await isStripEditable(windowId)) throw error;
+    scheduleSync();
+  }
+}
+
+/** 直前に使っていたタブへ移動する。無ければ新しいタブを開く。 */
+async function selectNextTab(session, tabs, windowId) {
+  const isSkipped = (tab) =>
+    tab.id === session.dividerId || (session.tabs[tab.id] && (session.tabs[tab.id].suspended || isSuspended(tab)));
+  const next = pickNextTab(tabs, session.recent, isSkipped);
+  const selected = tabs.find((t) => t.active);
+  if (selected && selected.id !== next?.id) skipNextActivation(session, selected.id);
+  if (next) await chrome.tabs.update(next.id, { active: true });
+  else await chrome.tabs.create({ windowId, active: true });
+  // 見ていたページのまま休止していたピンは、Chrome に選ばれた時点で起きてしまうので、休止し直す。
+  if (selected && session.tabs[selected.id]?.suspended) {
+    Object.assign(session.tabs[selected.id], { suspendSoon: true, idleSince: Date.now() });
+    scheduleSuspend();
+  }
+}
+
+/** 固定グループの中や、区切りより上に新しく作られたタブは、登録せずに外へ出す。 */
+async function onTabCreated(session, created) {
+  if (session.tabs[created.id] || created.id === session.dividerId) return;
+  if (isDivider(created.url || created.pendingUrl)) {
+    await onDividerRestored(session, created.id);
+    return;
+  }
+  if (await adoptRestoredTab(session, created)) return;
+
+  const tab = await findInStrip(session, created.id);
+  if (tab?.pinned) scheduleSync();
+  else if (tab && Object.values(session.groups).includes(tab.groupId)) await moveOut(session, tab, created.openerTabId);
+}
+
+/** タブを、withAreas で並びの番号を付けて返す。無ければ null。 */
+async function findInStrip(session, tabId) {
+  const tab = await getTab(tabId);
+  return tab && ((await queryWindow(session, tab.windowId)).find((t) => t.id === tabId) ?? null);
+}
+
+/** Cmd+Shift+T で戻された区切りを片付ける。 */
+async function onDividerRestored(session, dividerId) {
+  const divider = await getTab(dividerId);
+  if (!divider) return;
+  // 閉じた区切りだけが戻された。閉じると Cmd+Shift+T の記録の先頭に戻ってしまうので、ただの新しいタブにする。
+  if (divider.active) {
+    await moveOut(session, divider);
+    await chrome.tabs.update(dividerId, { url: "chrome://newtab/" });
+    return;
+  }
+  // ウィンドウごと復元された。区切りより上にある、グループなしのピンを引き継ぐ。
+  const config = await loadConfig();
+  const tabs = withAreas(await chrome.tabs.query({ windowId: divider.windowId }), { windowId: divider.windowId, dividerId });
+  for (const tab of tabs) {
+    if (tab.groupId !== UNGROUPED_AREA || session.tabs[tab.id]) continue;
+    const closed = session.closed.find((c) => c.url === (tab.url || tab.pendingUrl));
+    if (closed && findPin(config, closed.pinId)?.group.id === UNGROUPED_GROUP_ID) await adoptClosedPin(session, tab, closed);
+  }
+  await chrome.tabs.remove(dividerId);
+}
+
+/** 閉じたピンが Cmd+Shift+T で戻されたら、そのピンのタブとして引き継ぐ。処理したかを返す。 */
+async function adoptRestoredTab(session, { id: tabId, openerTabId, url, pendingUrl }) {
+  url ||= pendingUrl;
+  if (!url) return false;
+  // 代替ページは引き継がずに外へ出す。閉じると Cmd+Shift+T の記録の先頭に戻ってしまい、
+  // それより前に閉じたタブを復元できなくなるため。
+  if (isPlaceholder(url)) {
+    if (tabIdOfPin(session, pinIdOfPlaceholder(url)) === null) return false;
+    const tab = await findInStrip(session, tabId);
+    // ウィンドウごと復元された代替ページは閉じる。ピンは別のウィンドウに作り直してある。
+    if (tab && !tab.active) await chrome.tabs.remove(tab.id);
+    else if (tab && isInAnyGroup(tab)) await moveOut(session, tab);
+    return true;
+  }
+
+  const closed = session.closed.find((c) => c.url === url);
+  const tab = closed && (await findInStrip(session, tabId));
+  // グループに入っておらず、固定もされず、区切りより下にあれば、同じ URL を開いただけの通常タブ。
+  if (!tab || !isInAnyGroup(tab)) return false;
+  // 単独で復元されたタブには、開いた元が無い。あれば、リンクから開いたか、ウィンドウごと復元されたもの。
+  if (openerTabId !== undefined && !(await isFormerGroup(session, tab, closed.pinId))) return false;
+  await adoptClosedPin(session, tab, closed);
+  return true;
+}
+
+/** 復元されたタブを、閉じたピン closed のタブとして、作り直した代替ページと入れ替える。 */
+async function adoptClosedPin(session, tab, closed) {
+  const placeholder = await getTab(tabIdOfPin(session, closed.pinId));
+  // 作り直したピンをもう開いていたら、復元したほうは通常タブにする。
+  if (!placeholder || !isPlaceholder(placeholder.url)) {
+    await moveOut(session, tab);
+    return;
+  }
+
+  session.closed.splice(session.closed.indexOf(closed), 1);
+  delete session.tabs[placeholder.id];
+  session.tabs[tab.id] = { pinId: closed.pinId, url: closed.url };
+  const { group } = findPin(await loadConfig(), closed.pinId);
+  await putInGroup(group, session, tab, placeholder.windowId);
+  await chrome.tabs.move(tab.id, { index: (await chrome.tabs.get(placeholder.id)).index });
+  await chrome.tabs.remove(placeholder.id);
+}
+
+const isInAnyGroup = (tab) => tab.pinned || tab.groupId !== NO_GROUP;
+
+/** ウィンドウごと復元されて、以前の固定グループ（ピンの固定グループと同じ名前の、別のグループ）に入っているか。 */
+async function isFormerGroup(session, tab, pinId) {
+  const group = findPin(await loadConfig(), pinId)?.group;
+  if (tab.pinned) return group?.id === PINNED_GROUP_ID;
+  if (tab.groupId < 0) return false;
+  if (Object.values(session.groups).includes(tab.groupId)) return false;
+  return (await chrome.tabGroups.get(tab.groupId)).title === group?.title;
+}
+
+/** ドラッグ、グループの解除、固定と固定の解除、名前や色の変更を構成に取り込む。 */
+async function syncStrip(session) {
+  let allTabs = await chrome.tabs.query({ windowType: "normal" });
+  if (allTabs.length === 0) return;
+  // ドラッグの途中では、通り過ぎただけのグループにも一時的に入る。終わるまで待つ。
+  if (!(await isStripEditable(allTabs[0].windowId))) {
+    scheduleSync();
+    return;
+  }
+  // ピンが 1 つも無ければ、固定タブが作られたウィンドウを置き場所にする。
+  if (Object.keys(session.tabs).length === 0) {
+    session.windowId = allTabs.find((t) => t.pinned)?.windowId ?? session.windowId;
+  }
+  const config = await loadConfig();
+  // 区切りが無いまま読むと、グループなしのピンが、すべて外へ出されたように見えてしまう。
+  if (allTabs.some((t) => t.windowId === session.windowId) && (await repairDivider(config, session))) {
+    allTabs = await chrome.tabs.query({ windowType: "normal" });
+  }
+  const tabs = withAreas(allTabs, session);
+  const next = readStrip(config, session, tabs, await chrome.tabGroups.query({}));
+  if (next.removed.length > 0) {
+    const [{ pin }] = next.removed;
+    const what = next.removed.length === 1 ? `「${pin.title}」` : `${next.removed.length} 件のピン`;
+    keepUndo(session, config, `登録を外しました: ${what}`);
+  }
+  session.tabs = next.tabs;
+  session.groups = next.groups;
+  if (JSON.stringify(next.config) !== JSON.stringify(config)) await saveConfig(next.config);
+
+  for (const tabId of next.excluded) await moveOut(session, tabs.find((t) => t.id === tabId));
+  release(next.removed);
+
+  const windowIds = [...new Set(tabs.filter((t) => session.tabs[t.id]).map((t) => t.windowId))];
+  if (windowIds.length > 0) {
+    // 別のウィンドウに移された固定グループがあれば、残りも同じウィンドウへ移す。
+    await fillPins(next.config, session, windowIds.find((id) => id !== session.windowId) ?? session.windowId);
+  } else {
+    await placeGroups(next.config, session);
+  }
+  await leaveDivider(session);
+  await suspendPlaceholders(run);
+}
+
+/** 登録を外したピン { pin, tabId } を通常のタブに戻す。元のページへ移し終わるのは待たない。 */
+function release(items) {
+  for (const { pin, tabId } of items) {
+    if (pin.keepAwake) chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {});
+  }
+  releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
+}
+
+function keepUndo(session, config, message, whole = false) {
+  session.undo = { config: structuredClone(config), message, whole };
+}
+
+/** 構成を next に入れ替え、タブを合わせる。ID が同じピンとグループは、今あるタブを使い続ける。 */
+async function applyConfig(session, next, windowId) {
+  const before = await loadConfig();
+  const home = await homeWindowId(session, windowId);
+  const { removed, kept } = comparePins(before, next);
+  await saveConfig(next);
+
+  for (const id of Object.keys(session.groups)) {
+    if (!next.groups.some((g) => g.id === id)) delete session.groups[id];
+  }
+  const leaving = [];
+  for (const pin of removed) {
+    const tab = await getTab(tabIdOfPin(session, pin.id));
+    if (!tab) continue;
+    delete session.tabs[tab.id];
+    // 代替ページには失うものが無いので閉じる。見ていたページは、通常タブとして残す。
+    if (isPlaceholder(tab.url) && !tab.active) {
+      await chrome.tabs.remove(tab.id);
+    } else {
+      await moveOut(session, tab);
+      leaving.push({ pin, tabId: tab.id });
+    }
+  }
+  release(leaving);
+
+  for (const group of next.groups) await updateGroup(group, session);
+  await fillPins(next, session, home);
+
+  for (const pin of kept) {
+    const { pin: former } = findPin(before, pin.id);
+    const tab = await getTab(tabIdOfPin(session, pin.id));
+    if (!tab) continue;
+    if (former.keepAwake !== pin.keepAwake) await chrome.tabs.update(tab.id, { autoDiscardable: !pin.keepAwake });
+    // 代替ページは読み込み直すと、新しい名前とアイコンになる。
+    if (isPlaceholder(tab.url) && (former.title !== pin.title || former.url !== pin.url)) await chrome.tabs.reload(tab.id);
+  }
+}
+
+// --- ポップアップと設定ページからの操作 ---
+
+const operations = {
+  /** 登録できないタブは外へ出し、その件数を返す。 */
+  async registerGroup(session, { groupId }) {
+    if (Object.values(session.groups).includes(groupId)) throw new Error("このグループは登録済みです");
+    const chromeGroup = await chrome.tabGroups.get(groupId);
+    const tabs = await chrome.tabs.query({ groupId });
+    const pinned = tabs.filter((t) => isRegistrableUrl(t.url));
+    const excluded = tabs.filter((t) => !isRegistrableUrl(t.url));
+    if (pinned.length === 0) throw new Error("登録できるタブがありません");
+
+    const config = await loadConfig();
+    const group = createGroup(chromeGroup, pinned);
+    const { windowId } = chromeGroup;
+    addGroup(config, group);
+    await saveConfig(config);
+    session.groups[group.id] = groupId;
+    pinned.forEach((tab, i) => {
+      session.tabs[tab.id] = { pinId: group.pins[i].id, url: tab.url };
+    });
+
+    for (const tab of excluded) await moveOut(session, tab);
+    await fillPins(config, session, windowId);
+    return { excluded: excluded.length };
+  },
+
+  /** タブを、グループなしのピンにする。ピンのあるウィンドウの外にあれば、そこへ移す。 */
+  async registerTab(session, { tabId }) {
+    const tab = await chrome.tabs.get(tabId);
+    if (session.tabs[tabId]) throw new Error("このタブは登録済みです");
+    if (!isRegistrableUrl(tab.url)) throw new Error("このページは登録できません");
+    const config = await loadConfig();
+    const windowId = hasPins(config) ? session.windowId : tab.windowId;
+    const pin = createPin(tab);
+    config.groups.find((g) => g.id === UNGROUPED_GROUP_ID).pins.push(pin);
+    await saveConfig(config);
+    session.tabs[tabId] = { pinId: pin.id, url: tab.url };
+    await fillPins(config, session, windowId);
+  },
+
+  async unregisterGroup(session, { groupId }) {
+    const config = await loadConfig();
+    const group = config.groups.find((g) => g.id === groupId);
+    if (!group) return;
+    keepUndo(session, config, `登録を外しました: 「${group.title || "名前のないグループ"}」`);
+    config.groups = config.groups.filter((g) => g !== group);
+    await saveConfig(config);
+
+    const items = group.pins.map((pin) => ({ pin, tabId: tabIdOfPin(session, pin.id) }));
+    delete session.groups[groupId];
+    for (const { tabId } of items) delete session.tabs[tabId];
+    release(items.filter(({ tabId }) => tabId !== null));
+    await placeGroups(config, session);
+  },
+
+  async unregisterPin(session, { pinId }) {
+    const config = await loadConfig();
+    const found = findPin(config, pinId);
+    if (!found) return;
+    const { group, pin } = found;
+    keepUndo(session, config, `登録を外しました: 「${pin.title}」`);
+    group.pins = group.pins.filter((p) => p !== pin);
+    if (group.pins.length === 0 && !isBuiltInGroup(group.id)) {
+      config.groups = config.groups.filter((g) => g !== group);
+      delete session.groups[group.id];
+    }
+    await saveConfig(config);
+
+    const tab = await getTab(tabIdOfPin(session, pinId));
+    if (!tab) return;
+    delete session.tabs[tab.id];
+    await moveOut(session, tab);
+    await placeGroups(config, session);
+    release([{ pin, tabId: tab.id }]);
+  },
+
+  async undo(session, { windowId }) {
+    if (!session.undo) return;
+    const { config: snapshot, whole } = session.undo;
+    session.undo = null;
+    if (whole) {
+      await applyConfig(session, snapshot, windowId);
+      return;
+    }
+    const config = restoreRemoved(await loadConfig(), snapshot);
+    await saveConfig(config);
+    await fillPins(config, session, await homeWindowId(session, windowId));
+  },
+
+  async editPin(session, { pinId, title, url }) {
+    const name = title.replace(/\s+/g, " ").trim();
+    if (!name) throw new Error("名前を入力してください");
+    const normalized = normalizeUrl(url);
+    if (!normalized) throw new Error("この URL は登録できません");
+    const config = await loadConfig();
+    const found = findPin(config, pinId);
+    if (!found) return;
+    Object.assign(found.pin, { title: name, url: normalized });
+    await saveConfig(config);
+    // 代替ページは読み込み直すと新しい名前とアイコンになり、その後また休止する。
+    const tab = await getTab(tabIdOfPin(session, pinId));
+    if (tab && isPlaceholder(tab.url)) await chrome.tabs.reload(tab.id);
+  },
+
+  async useCurrentPage(session, { pinId }) {
+    const config = await loadConfig();
+    const found = findPin(config, pinId);
+    const tab = await getTab(tabIdOfPin(session, pinId));
+    if (!found || !tab || !isRegistrableUrl(tab.url)) throw new Error("このページは元のページにできません");
+    found.pin.url = tab.url;
+    await saveConfig(config);
+  },
+
+  async setKeepAwake(session, { pinId, keepAwake }) {
+    const config = await loadConfig();
+    const found = findPin(config, pinId);
+    if (!found) return;
+    found.pin.keepAwake = keepAwake;
+    await saveConfig(config);
+    const tabId = tabIdOfPin(session, pinId);
+    if (tabId !== null) await chrome.tabs.update(tabId, { autoDiscardable: !keepAwake });
+  },
+
+  /** 自動休止の対象をすべて、設定した時間を待たずに休止する。その件数を返す。 */
+  async suspendAll(session) {
+    const config = await loadConfig();
+    const targets = (await openPages()).filter((tab) => canSuspend(config, session, tab));
+    for (const { id } of targets) session.tabs[id].suspendSoon = true;
+    await suspendIdlePins(session);
+    // 使い終わったばかりのピンは残っているので、落ち着くのを待つ。
+    scheduleSuspend();
+    return { count: targets.length };
+  },
+
+  async setSuspendMinutes(_session, { minutes }) {
+    if (!isSuspendMinutes(minutes)) throw new Error("0 から 1440 の整数を入力してください");
+    const config = await loadConfig();
+    config.settings.suspendAfterMinutes = minutes;
+    await saveConfig(config);
+  },
+
+  /** エクスポートされた JSON をインポートする。mode は、今の構成と置き換える "replace" か、加える "add"。 */
+  async importConfig(session, { text, mode, windowId }) {
+    const imported = parseImport(text);
+    const before = await loadConfig();
+    const replaces = mode === "replace";
+    keepUndo(session, before, replaces ? "構成を置き換えました" : "構成にピンを追加しました", true);
+    await applyConfig(session, replaces ? replaceConfig(before, imported) : addToConfig(before, imported), windowId);
+  },
+
+  /** 代替ページを表示しているピンを、すべて元のページへ移して休止する。終わるのは待たない。 */
+  async releaseAll(session) {
+    const config = await loadConfig();
+    const items = Object.entries(session.tabs).map(([tabId, { pinId }]) => ({ tabId: Number(tabId), url: findPin(config, pinId)?.pin.url }));
+    // 終わったら、休止しているかどうかを session に記録し直す。
+    releasePlaceholders(items.filter(({ url }) => url)).then(() => run(suspendIdlePins));
+  },
+
+  async openPin(session, { pinId, windowId }) {
+    if (tabIdOfPin(session, pinId) === null) {
+      await createPlaceholder(await loadConfig(), session, pinId, await homeWindowId(session, windowId));
+    }
+    const tab = await chrome.tabs.update(tabIdOfPin(session, pinId), { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  },
+};

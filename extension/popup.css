@@ -1,0 +1,267 @@
+:root {
+  --line: color-mix(in srgb, CanvasText 12%, transparent);
+  --hover: color-mix(in srgb, CanvasText 8%, transparent);
+  --muted: color-mix(in srgb, CanvasText 60%, transparent);
+  --awake: #1a9c4b;
+  --error: light-dark(#b3261e, #f2b8b5);
+}
+
+/* ポップアップの高さは 600px まで。収まらないときは一覧だけをスクロールし、下の操作は常に見せる。 */
+body {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  width: 316px;
+  max-height: 600px;
+  margin: 0;
+  padding: 8px;
+  font: 13px/1.5 system-ui, sans-serif;
+}
+
+main {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+body > :not(main) {
+  flex: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+section + section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+h2 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-left: 8px;
+}
+
+.color {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--group);
+}
+
+.pin {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.pin span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pin::before {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  content: "";
+}
+
+.pin.awake::before {
+  border-color: var(--awake);
+  background: var(--awake);
+}
+
+.more {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.register {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+}
+
+.menu {
+  display: grid;
+  margin: 0 0 4px 26px;
+  border-left: 1px solid var(--line);
+}
+
+.menu button {
+  padding: 5px 10px;
+  text-align: left;
+}
+
+.toggle::after {
+  float: right;
+  color: var(--muted);
+  content: "オフ";
+}
+
+.toggle[aria-pressed="true"]::after {
+  color: var(--awake);
+  content: "オン";
+}
+
+.menu button:disabled {
+  color: var(--muted);
+  cursor: default;
+  background: none;
+}
+
+form {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px 26px;
+  padding: 4px 0 4px 10px;
+  border-left: 1px solid var(--line);
+}
+
+form label {
+  display: grid;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+form div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+form input {
+  box-sizing: border-box;
+  width: 100%;
+  color: CanvasText;
+  font-size: 13px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: Canvas;
+}
+
+form button {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+}
+
+p {
+  margin: 8px;
+  color: var(--muted);
+}
+
+form p {
+  margin: 0;
+  color: var(--error);
+}
+
+p:empty {
+  display: none;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 0 0 8px;
+  border-top: 1px solid var(--line);
+}
+
+footer span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+footer button {
+  flex: none;
+  padding: 4px 10px;
+  font-weight: 600;
+}
+
+#actions {
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding-left: 0;
+}
+
+/* 1 行目に置き、「今すぐすべて休止」と「設定」を 2 行目に並べる。 */
+#register-tab {
+  width: 100%;
+  text-align: left;
+}
+
+#actions button {
+  padding: 4px 8px;
+}
+
+#settings {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opened {
+    animation: fade 120ms ease-out;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+#actions button {
+  font-weight: 400;
+}
+
+[hidden] {
+  display: none;
+}

@@ -1,0 +1,204 @@
+// ポップアップ。状態の変更はすべて background.js に頼み、ここでは表示だけを行う。
+
+import { hasPins, isBuiltInGroup, isRegistrableUrl, loadConfig } from "./lib/config.js";
+import { emptySession, loadSession, tabIdOfPin } from "./lib/session.js";
+import { isPlaceholder, isSuspended } from "./lib/tabs.js";
+
+const GROUP_COLORS = {
+  grey: "#5f6368",
+  blue: "#1a73e8",
+  red: "#d93025",
+  yellow: "#e8a600",
+  green: "#188038",
+  pink: "#d01884",
+  purple: "#9334e6",
+  cyan: "#007b83",
+  orange: "#e8710a",
+};
+
+const { id: windowId } = await chrome.windows.getCurrent();
+const main = document.getElementById("groups");
+const message = document.getElementById("message");
+const undo = document.getElementById("undo");
+const registerTab = document.getElementById("register-tab");
+const suspendAll = document.getElementById("suspend-all");
+
+/** 開いているメニューの対象（ピンか固定グループの ID）と、編集中か。 */
+let menu = { id: null, editing: false };
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+const button = (text, onclick, props) => el("button", { type: "button", textContent: text, onclick, ...props });
+
+async function send(type, params = {}) {
+  const result = await chrome.runtime.sendMessage({ type, ...params });
+  // 編集中に失敗したら、入力を残して直せるようにする。
+  if (result.error && menu.editing) return result;
+  message.textContent = result.error ?? "";
+  menu = { id: null, editing: false };
+  await render();
+  return result;
+}
+
+function openMenu(id, editing = false) {
+  menu = menu.id === id && menu.editing === editing ? { id: null, editing: false } : { id, editing };
+  message.textContent = "";
+  render(true);
+}
+
+/** 描き直す。opened は、メニューか編集欄を開いた直後か。 */
+async function render(opened = false) {
+  const [config, session, chromeGroups, tabs] = await Promise.all([
+    loadConfig(),
+    loadSession().then((s) => s ?? emptySession()),
+    chrome.tabGroups.query({ windowId }),
+    chrome.tabs.query({}),
+  ]);
+  const fixedIds = Object.values(session.groups);
+  const others = chromeGroups.filter((g) => !fixedIds.includes(g.id));
+
+  const fixed = config.groups.filter((group) => group.pins.length > 0);
+  const sections = [
+    ...fixed.map((group) => fixedGroup(group, session, tabs)),
+    ...others.map((group) => otherGroup(group)),
+  ];
+  // 描き直しても、キーボードの操作位置を保つ。メニューの中にいたなら、それを開いた「⋯」に戻す。
+  const focused = main.contains(document.activeElement) && document.activeElement.closest("[data-key]")?.dataset.key;
+  main.replaceChildren(...sections);
+  if (focused) [...main.querySelectorAll("button[data-key]")].find((b) => b.dataset.key === focused)?.focus();
+  const panel = main.querySelector(".menu, form");
+  if (opened && panel) {
+    panel.classList.add("opened");
+    panel.scrollIntoView({ block: "nearest" });
+    const input = panel.querySelector("input");
+    input?.focus();
+    input?.select();
+  }
+
+  document.getElementById("hint").hidden = sections.length > 0;
+  const activeTab = tabs.find((t) => t.active && t.windowId === windowId);
+  registerTab.hidden = !activeTab || activeTab.pinned || Boolean(session.tabs[activeTab.id]) || !isRegistrableUrl(activeTab.url);
+  registerTab.onclick = () => send("registerTab", { tabId: activeTab.id });
+  suspendAll.hidden = !hasPins(config);
+  undo.hidden = !session.undo;
+  if (session.undo) undo.querySelector("span").textContent = session.undo.message;
+}
+
+function groupHeader({ title, color }, ...actions) {
+  const mark = el("span", { className: "color" });
+  mark.style.setProperty("--group", GROUP_COLORS[color] ?? GROUP_COLORS.grey);
+  return el("div", { className: "row" }, mark, el("h2", { textContent: title || "名前のないグループ" }), ...actions);
+}
+
+/** 描き直しの前後で、同じものだと見分けるための印を付ける。 */
+function keyed(key, node) {
+  node.dataset.key = key;
+  return node;
+}
+
+const moreButton = (id, name) =>
+  keyed(id, button("⋯", () => openMenu(id), { className: "more", ariaLabel: `${name}の操作`, ariaExpanded: String(menu.id === id) }));
+
+function fixedGroup(group, session, tabs) {
+  // 固定タブとグループなしのピンは、Chrome のグループではないので、まとめて外す操作は出さない。
+  const actions = isBuiltInGroup(group.id) ? [] : [moreButton(group.id, group.title)];
+  const section = el("section", {}, groupHeader(group, ...actions));
+  if (menu.id === group.id) {
+    section.append(
+      keyed(group.id, el("div", { className: "menu" }, button("登録を外す", () => send("unregisterGroup", { groupId: group.id })))),
+    );
+  }
+  for (const pin of group.pins) {
+    const tab = tabs.find((t) => t.id === tabIdOfPin(session, pin.id));
+    section.append(...pinRow(pin, tab));
+  }
+  return section;
+}
+
+function pinRow(pin, tab) {
+  const awake = Boolean(tab) && !isSuspended(tab);
+  const open = async () => {
+    const { error } = await send("openPin", { pinId: pin.id, windowId });
+    if (!error) window.close();
+  };
+  const row = el(
+    "div",
+    { className: "row" },
+    el(
+      "button",
+      { type: "button", className: awake ? "pin awake" : "pin", title: pin.url, onclick: open },
+      el("span", { textContent: pin.title }),
+    ),
+    moreButton(pin.id, pin.title),
+  );
+  keyed(`open-${pin.id}`, row.firstChild).ariaLabel = `${pin.title}（${awake ? "起動中" : "休止中"}）`;
+  if (menu.id !== pin.id) return [row];
+  return [row, keyed(pin.id, menu.editing ? editForm(pin) : pinMenu(pin, tab))];
+}
+
+function pinMenu(pin, tab) {
+  // 代替ページのままなら、今のページは元のページと同じ。
+  const canUse = Boolean(tab) && !isPlaceholder(tab.url) && isRegistrableUrl(tab.url) && tab.url !== pin.url;
+  return el(
+    "div",
+    { className: "menu" },
+    button("今のページを元のページにする", () => send("useCurrentPage", { pinId: pin.id }), { disabled: !canUse }),
+    button("編集", () => openMenu(pin.id, true)),
+    button("自動で休止しない", () => send("setKeepAwake", { pinId: pin.id, keepAwake: !pin.keepAwake }), {
+      className: "toggle",
+      ariaPressed: String(pin.keepAwake),
+    }),
+    button("登録を外す", () => send("unregisterPin", { pinId: pin.id })),
+  );
+}
+
+function editForm(pin) {
+  const title = el("input", { value: pin.title, required: true });
+  const url = el("input", { value: pin.url, required: true, inputMode: "url", spellcheck: false });
+  const error = el("p", { role: "alert" });
+  const onsubmit = async (event) => {
+    event.preventDefault();
+    const result = await send("editPin", { pinId: pin.id, title: title.value, url: url.value });
+    error.textContent = result.error ?? "";
+  };
+  return el(
+    "form",
+    { onsubmit },
+    el("label", {}, "名前", title),
+    el("label", {}, "URL", url),
+    error,
+    el("div", {}, button("やめる", () => openMenu(null)), el("button", { textContent: "保存" })),
+  );
+}
+
+function otherGroup(group) {
+  const register = async () => {
+    const { excluded } = await send("registerGroup", { groupId: group.id });
+    if (excluded > 0) message.textContent = `登録できないタブ ${excluded} 件を、グループの外へ出しました。`;
+  };
+  return el("section", {}, groupHeader(group, button("固定グループにする", register, { className: "register" })));
+}
+
+undo.querySelector("button").onclick = () => send("undo", { windowId });
+
+document.getElementById("settings").onclick = async () => {
+  await chrome.runtime.openOptionsPage();
+  window.close();
+};
+
+suspendAll.onclick = async () => {
+  const { count, error } = await send("suspendAll");
+  if (error) return;
+  message.textContent = count > 0 ? `${count} 件を休止します。` : "休止できるピンはありません。";
+};
+
+// 編集中は、入力が消えないよう描き直さない。
+chrome.storage.onChanged.addListener(() => {
+  if (!menu.editing) render();
+});
+
+await render();

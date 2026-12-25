@@ -1,0 +1,8 @@
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  font: 14px/1.6 system-ui, sans-serif;
+  color: GrayText;
+}

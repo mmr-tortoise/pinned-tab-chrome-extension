@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="color-scheme" content="light dark">
+    <title>固定グループの設定</title>
+    <link rel="icon" href="icons/32.png">
+    <link rel="stylesheet" href="options.css">
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <h1>固定グループの設定</h1>
+
+    <section>
+      <h2>自動休止</h2>
+      <label>
+        使っていないピンを休止するまでの時間
+        <span><input id="minutes" type="number" min="0" max="1440" step="1" required> 分</span>
+      </label>
+      <p>0 にすると、自動では休止しません。閉じたときと Chrome の起動時には、0 でも休止します。</p>
+      <p id="minutes-status" role="status"></p>
+    </section>
+
+    <section>
+      <h2>構成のエクスポートとインポート</h2>
+      <p>ピン、固定グループ、設定を JSON ファイルに保存します。バックアップや、ほかの Mac への移動に使えます。ファイルを編集してインポートし直せば、名前や順番をまとめて変えられます。</p>
+      <div class="buttons">
+        <button type="button" id="export">エクスポート</button>
+        <button type="button" id="choose">インポートするファイルを選ぶ</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+      <div id="preview" hidden>
+        <h3></h3>
+        <ul></ul>
+        <div class="choice">
+          <button type="button" id="add">今の構成に追加</button>
+          <p id="add-detail"></p>
+        </div>
+        <div class="choice">
+          <button type="button" id="replace">今の構成と置き換え</button>
+          <p id="replace-detail"></p>
+        </div>
+        <button type="button" id="cancel">やめる</button>
+      </div>
+      <p id="transfer-status" role="status"></p>
+    </section>
+
+    <section>
+      <h2>拡張を無効にする、削除する前に</h2>
+      <p>休止中のピンの多くは、この拡張が用意した代替ページを表示しています。そのまま拡張を無効にすると、そのタブは閉じられるか、開けなくなります。ここで元のページに戻しておくと、拡張が無くても開けます。区切りのタブが残ったときは、閉じてください。</p>
+      <p>1 件ずつ読み込んで、すぐ休止します。この後にピンを閉じたり、Chrome を起動し直したりすると、代替ページに戻ります。</p>
+      <button type="button" id="release">代替ページをすべて元のページに戻す</button>
+      <p id="release-status" role="status"></p>
+    </section>
+  </body>
+</html>
