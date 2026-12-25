@@ -38,6 +38,36 @@ minutes.onchange = async () => {
   report("minutes-status", error ?? msg("saved"), Boolean(error));
 };
 
+// --- キーボードショートカット ---
+
+/** 勧めるキー。[macOS, ほかの OS] */
+const RECOMMENDED_KEYS = {
+  "close-normal-tabs": ["⇧⌘K", "Ctrl+Shift+K"],
+  "toggle-pins": ["⌘D", "Ctrl+D"],
+  "copy-url": ["⇧⌘C", "Ctrl+Shift+C"],
+};
+
+async function showShortcuts() {
+  const [commands, { os }] = await Promise.all([chrome.commands.getAll(), chrome.runtime.getPlatformInfo()]);
+  const rows = Object.entries(RECOMMENDED_KEYS).map(([name, [mac, other]]) => {
+    const { description, shortcut } = commands.find((command) => command.name === name);
+    const row = document.createElement("tr");
+    row.append(
+      Object.assign(document.createElement("th"), { scope: "row", textContent: description }),
+      ...[os === "mac" ? mac : other, shortcut || msg("shortcutNone")].map((textContent) =>
+        Object.assign(document.createElement("td"), { textContent }),
+      ),
+    );
+    return row;
+  });
+  $("shortcuts").tBodies[0].replaceChildren(...rows);
+}
+
+$("open-shortcuts").onclick = () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+// Chrome の画面で変えて戻ってきたら、新しい割り当てを出す。
+window.addEventListener("focus", () => void showShortcuts());
+document.addEventListener("visibilitychange", () => void showShortcuts());
+
 // --- エクスポート ---
 
 $("export").onclick = async () => {
@@ -147,4 +177,4 @@ chrome.storage.onChanged.addListener(() => {
   if (document.activeElement !== minutes) void showMinutes();
 });
 
-await showMinutes();
+await Promise.all([showMinutes(), showShortcuts()]);

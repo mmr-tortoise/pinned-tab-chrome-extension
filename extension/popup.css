@@ -322,3 +322,8 @@ footer button {
 [hidden] {
   display: none;
 }
+
+/* コピーしたことだけを伝えるとき。 */
+.notice > :not(#message) {
+  display: none;
+}

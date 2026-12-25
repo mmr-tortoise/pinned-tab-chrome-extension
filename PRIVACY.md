@@ -21,6 +21,7 @@ The extension does not sell, share, or transfer your data to anyone, and it does
 
 - When you open a pin, Chrome loads that site as it would for any tab. What the site does is covered by its own privacy policy.
 - If you use Chrome sync, Chrome itself may sync your tabs and tab groups with your Google Account. The extension does not control this.
+- When you use the shortcut to copy a URL, the extension puts the URL of the current tab on your clipboard, where other apps can read it. The extension never reads the clipboard.
 - "Export" saves a file with your pins and settings to your computer. What you do with the file is up to you.
 
 ## Deleting your data
@@ -58,6 +59,7 @@ If this policy changes, the new version will be posted on this page. For questio
 
 - ピンを開くと、ほかのタブと同じように、Chrome がそのサイトを読み込みます。サイトでの扱いは、そのサイトのプライバシーポリシーに従います。
 - Chrome の同期を使っていると、Chrome 自身がタブやタブグループを Google アカウントに同期することがあります。拡張機能からは変えられません。
+- URL をコピーするショートカットを使うと、今のタブの URL をクリップボードに書き込みます。クリップボードの内容は、ほかのアプリからも読み取れます。拡張機能がクリップボードを読み取ることはありません。
 - 「エクスポート」は、ピンと設定を書いたファイルをパソコンに保存します。ファイルの扱いは、ご自身でお決めください。
 
 ## 情報の削除
