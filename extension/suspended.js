@@ -1,11 +1,13 @@
 // 代替ページ。選ばれた状態が続いたら、元のページを開く。
 
 import { findPin, isRegistrableUrl, loadConfig } from "./lib/config.js";
+import { msg } from "./lib/i18n.js";
 import { loadSession } from "./lib/session.js";
 
 // 隣のタブを閉じたとき、Chrome が一瞬だけこのタブを選ぶことがある。それでは開かない。
 const OPEN_DELAY_MS = 150;
 
+document.documentElement.lang = msg("lang");
 const message = document.getElementById("message");
 const pinId = new URLSearchParams(location.search).get("p");
 const undo = (await loadSession())?.undo;
@@ -24,8 +26,8 @@ if (pin && isRegistrableUrl(pin.url)) {
   document.addEventListener("visibilitychange", schedule);
   schedule();
 } else {
-  document.title = "登録されていないピン";
-  message.textContent = "このピンは登録されていません。タブを閉じてください。";
+  document.title = msg("unknownPin");
+  message.textContent = msg("unknownPinDetail");
 }
 
 function showIcon(pageUrl) {
@@ -46,8 +48,6 @@ async function open(url) {
     const tab = await chrome.tabs.getCurrent();
     await chrome.tabs.update(tab.id, { url });
   } catch (error) {
-    message.textContent = url.startsWith("file:")
-      ? "開けませんでした。拡張機能の詳細画面で「ファイルの URL へのアクセスを許可する」をオンにしてください。"
-      : `開けませんでした: ${error.message}`;
+    message.textContent = url.startsWith("file:") ? msg("fileBlocked") : msg("openFailed", error.message);
   }
 }

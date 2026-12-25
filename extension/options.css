@@ -110,6 +110,7 @@ label {
   margin: 0;
   padding-top: 4px;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 [role="status"] {

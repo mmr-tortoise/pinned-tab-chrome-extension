@@ -206,7 +206,7 @@ export async function releasePlaceholders(items) {
     try {
       await releasePlaceholder(tabId, url);
     } catch (error) {
-      console.error("元のページへ移せませんでした", error);
+      console.error("Failed to restore the pinned page", error);
     }
   }
 }
@@ -229,7 +229,7 @@ export async function suspendPin(session, tabId) {
   try {
     discarded = await chrome.tabs.discard(tabId);
   } catch (error) {
-    console.warn("ピンを休止できませんでした", error);
+    console.warn("Failed to suspend a pin", error);
   }
   const { pinId, url } = session.tabs[tabId];
   session.tabs[tabId] = { pinId, url, suspended: Boolean(discarded) };
@@ -257,7 +257,7 @@ export async function suspendPlaceholders(enqueue) {
     suspending.add(id);
     waitUntilReady(id)
       .then(() => enqueue((session) => suspendPlaceholder(session, id)))
-      .catch((error) => console.error("代替ページを休止できませんでした", error))
+      .catch((error) => console.error("Failed to suspend a placeholder page", error))
       .finally(() => suspending.delete(id));
   }
 }

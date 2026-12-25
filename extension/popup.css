@@ -180,12 +180,12 @@ h2 {
 .toggle::after {
   float: right;
   color: var(--muted);
-  content: "オフ";
+  content: "__MSG_off__";
 }
 
 .toggle[aria-pressed="true"]::after {
   color: var(--awake);
-  content: "オン";
+  content: "__MSG_on__";
 }
 
 .menu button:disabled {

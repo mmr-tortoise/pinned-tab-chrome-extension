@@ -45,3 +45,9 @@ jobs:
       # 毎回、最新の安定版の Chrome で確かめる。Chrome の更新で動かなくなったときに気づける。
       - run: npm run e2e:install
       - run: npm run e2e
+        env:
+          E2E_LANG: en
+      - run: npm run e2e
+        if: ${{ !cancelled() }}
+        env:
+          E2E_LANG: ja

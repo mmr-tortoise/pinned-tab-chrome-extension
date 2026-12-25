@@ -21,9 +21,10 @@ export const UNGROUPED_GROUP_ID = "ungrouped";
 /** Chrome のタブグループではなく、拡張がグループに見立てている並びか。 */
 export const isBuiltInGroup = (id) => id === PINNED_GROUP_ID || id === UNGROUPED_GROUP_ID;
 
-const builtInGroup = (id, title) => ({ id, title, color: null, collapsed: false, pins: [] });
-const pinnedGroup = () => builtInGroup(PINNED_GROUP_ID, "固定タブ");
-const ungroupedGroup = () => builtInGroup(UNGROUPED_GROUP_ID, "グループなし");
+// 名前は保存せず、表示するときに決める（i18n.js の groupName）。
+const builtInGroup = (id) => ({ id, title: "", color: null, collapsed: false, pins: [] });
+const pinnedGroup = () => builtInGroup(PINNED_GROUP_ID);
+const ungroupedGroup = () => builtInGroup(UNGROUPED_GROUP_ID);
 
 /** @returns {Config} */
 export const emptyConfig = () => ({

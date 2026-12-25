@@ -36,7 +36,7 @@ test("右クリックメニューの操作で、ピンと固定グループを�
   const pinNames = async () =>
     (await chrome.run(async () => (await globalThis.chrome.storage.local.get("config")).config.groups))
       .filter((group) => group.pins.length > 0)
-      .map((group) => `${group.title}: ${group.pins.map((pin) => pin.title.replace("題名 /", "")).join(" ")}`);
+      .map((group) => `${group.id === "ungrouped" ? "グループなし" : group.title}: ${group.pins.map((pin) => pin.title.replace("題名 /", "")).join(" ")}`);
 
   await openFixedGroup(chrome, "仕事", [`${site.origin}/g1`, `${site.origin}/g2`]);
   await open(["n2"]);
@@ -52,7 +52,7 @@ test("右クリックメニューの操作で、ピンと固定グループを�
   await expectStrip("[仕事]g1 [仕事]g2 代n1 代n2 ─ n1 n2 [調べもの]m1 [調べもの]m2", "まとめて外したピンを、すべて元に戻す");
   assert.deepEqual(await pinNames(), ["仕事: g1 g2", "グループなし: n1 n2"]);
 
-  assert.match((await send("toggleGroup", { tabId: n1 })).error, /グループに入っていません/);
+  assert.equal((await send("toggleGroup", { tabId: n1 })).error, chrome.msg("tabNotInGroup"));
   await send("toggleGroup", { tabId: m1 });
   await expectStrip("[仕事]g1 [仕事]g2 [調べもの]m1 [調べもの]m2 代n1 代n2 ─ n1 n2", "グループごと固定グループにする");
   await send("toggleGroup", { tabId: m1 });
@@ -72,7 +72,7 @@ test("右クリックメニューの操作で、ピンと固定グループを�
     while (!form.hidden) await new Promise((resolve) => setTimeout(resolve, 20));
     return text;
   });
-  assert.equal(label, "新しい固定グループの名前（タブ 2 件）");
+  assert.equal(label, chrome.msg("newGroupNameCount", 2));
   await expectStrip("[仕事]g1 [開発]g2 [開発]n1 代n1 代n2 ─ [調べもの]m1 [調べもの]m2 n2", "新しい固定グループを作る");
   assert.deepEqual(await pinNames(), ["仕事: g1", "開発: 資料 n1", "グループなし: n1 n2"]);
 });

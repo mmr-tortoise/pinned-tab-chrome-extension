@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "固定グループ",
-  "version": "0.10.0",
-  "description": "タブを、閉じても残り、メモリを食わないピンにする",
+  "name": "__MSG_extName__",
+  "version": "0.11.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
+  "minimum_chrome_version": "150",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvVN28PuEz/XLl3iEd7wJ3Yla89n9l7Y4Ky5zKBMGQTZYhdYdziYytb0Bke+M0STsv3tODHWKqFz6ttfi4ZbQ6KYmrj7SbQa7bM7rRd0S31t+kY45yKyCyS6eYudRpDlAny7X2xzfKFpQ02ZnhZH8CVd/y4A4BVmsdAExM9T4ofwl4NMv+D/5shpUeRAl+ZyL4IrPmCDtXY+/VUowcBOIZiUy1DWoTJmBQYSNGG5kd2iQnc6wNlQgM7yOLE0If9qA5do3dBAU0Q9o11uW5ijIkLUepSXX69dx+cHWKrg8XBSpeDxVkY2PX50ngRIPxyja/xs/WY3TpJhnnY0UNMmvVwIDAQAB",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "permissions": ["tabs", "tabGroups", "storage", "alarms", "favicon", "contextMenus"],
   "incognito": "not_allowed",
   "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_title": "固定グループ", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "action": { "default_title": "__MSG_extName__", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "content_security_policy": {
     "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"

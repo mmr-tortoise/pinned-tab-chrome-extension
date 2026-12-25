@@ -4,11 +4,11 @@ Chrome のタブグループ、固定タブ、区切りより上のタブを、�
 
 仕様は [docs/design.md](docs/design.md)、用語は [GLOSSARY.md](GLOSSARY.md) にある。実装の前に読むこと。仕様を変えるときは、設計書も同じ変更に含める。
 
-**現状:** 設計書 12 章のすべてを実装済み。使い方と制限は [README.md](README.md) にあり、画面や動きを変えたら合わせて直す。拡張を無効化、削除すると、休止中のピンのタブは閉じられるか、開けなくなる。先に設定ページで元のページへ戻す。
+**現状:** 設計書 12 章のすべてを実装済み。使い方と制限は [README.md](README.md)（英語）と [README.ja.md](README.ja.md)（日本語）にあり、画面や動きを変えたら両方を直す。拡張を無効化、削除すると、休止中のピンのタブは閉じられるか、開けなくなる。先に設定ページで元のページへ戻す。
 
 - 静的解析: 初回だけ `npm install`、以後は `npm run lint`（oxlint）と `npm run typecheck`（JavaScript のまま型検査）
 - 単体テスト: `npm test`
-- E2E テスト: 初回だけ `npm run e2e:install`（Chrome for Testing を `.chrome-for-testing/` に取得）、以後は `npm run e2e`
+- E2E テスト: 初回だけ `npm run e2e:install`（Chrome for Testing を `.chrome-for-testing/` に取得）、以後は `npm run e2e`。Linux では `E2E_LANG=en` か `ja` で表示言語を選べる
 - 手動確認: `npm run try`（使い捨てのプロファイルで Chrome for Testing を開く。終了した後、続きから起動し直せる）
 - Chrome への読み込み: `chrome://extensions` でデベロッパーモードをオンにし、`extension/` を読み込む
 
@@ -39,6 +39,7 @@ Chrome 159 で実際に確認したもの。
 - 起動時に復元された代替ページは、読み込み直してから休止しないと題名が戻らない。
 - `Cmd+Shift+T` でウィンドウごと復元されたタブは、`url` が空で `pendingUrl` に URL が入り、`openerTabId` も付く。1 つだけ復元したタブとは違う。
 - `action.openPopup()` は前面のウィンドウにしか開けず、`windows.update` で前面に出した直後は失敗する。開けるまで少し待って試す。
+- メニューの文の `&` は、記号とみなされて消える。Chrome が拡張の名前で作るサブメニューも同じなので、`&&` にした名前で自分で作る（`background.js` の `menuItems`）。
 - タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - Service Worker は随時停止する。状態をグローバル変数だけに置かず、`storage.session` に保存する。
 - ピンのリンクから開いたタブは、まずピンの隣（グループの中や、区切りより上）に作られる。`onCreated` の処理が済むまで、ドラッグで入れられたタブと見分けられない（`background.js` の `arriving`）。
@@ -47,7 +48,9 @@ Chrome 159 で実際に確認したもの。
 
 ## テスト
 
-- 照合と構成の検証は、Chrome API を呼ばない純粋関数にして `node:test` で確認する。
+- 照合と構成の検証は、Chrome API を呼ばない純粋関数にして `node:test` で確認する。文言の取り出し（`i18n.js` の `msg`）だけは例外で、テストでは `test/messages.js` に代える。
+- 画面の文言をテストに直接書かない。`chrome.msg("名前")` で、動いている Chrome の言語の文を取り出す。
+- 画面を出さない Chrome に、起動時に開くページを 2 つ以上渡すと終了する。macOS で言語を指定する引数も、ページとみなされて同じことになる。
 - テスト用の Chrome は、画面を出さない場合も必ず `--mute-audio` を付けて起動する。付けないと音が鳴る。
 - 休止や起動時の動作は、Chrome for Testing で確認する。通常の Chrome は `--load-extension` を受け付けない。
 - 「読み込まれていない」ことは見た目で判断せず、ローカルサーバーへのリクエスト数で確かめる。
@@ -56,4 +59,6 @@ Chrome 159 で実際に確認したもの。
 
 ## 書き方
 
-ドキュメント、コメント、画面の文言は日本語。コードの識別子は英語。
+- ドキュメントとコメントは日本語。README だけは英語（`README.md`）と日本語（`README.ja.md`）の両方を書く。
+- 画面の文言は `extension/_locales` の `en` と `ja` の両方に書き、コードには直接書かない。英語の用語は [GLOSSARY.md](GLOSSARY.md) に合わせる。
+- コードの識別子と、`console` に出す記録は英語。

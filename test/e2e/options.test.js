@@ -67,7 +67,7 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
 
     site.requests.length = 0;
     const broken = await importFile(exported.replace('"blue"', '"black"'), "replace");
-    assert.match(broken.status, /何も変更していません。\n.*使えない色「black」/);
+    assert.ok(broken.status.startsWith(`${chrome.msg("importFailed")}\ngroups #1: `), broken.status);
     await expectStrip("[仕事]a [仕事]b [仕事]休c normal", "不正なら何も変えない");
 
     // b を先頭にして名前を変え、a を外し、c を区切りの上へ移し、d を足す。
@@ -75,8 +75,8 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
     data.groups = [{ ...data.groups[0], title: "しごと", color: "red", pins: [b, { title: "ディー", url: `${site.origin}/d` }] }];
     data.ungroupedPins = [{ ...c, title: "シー" }];
     const { detail, status } = await importFile(JSON.stringify(data), "replace");
-    assert.equal(detail, `2 件を引き継ぎ、1 件を加えます。1 件の登録を外します: 「${a.title}」。開いているものは、通常タブとして残ります。`);
-    assert.match(status, /^インポートしました/);
+    assert.equal(detail, `${chrome.msg("replaceDetail", 2, 1)}\n${chrome.msg("replaceRemovedOne", 1, a.title)}`);
+    assert.equal(status, chrome.msg("imported"));
     await expectStrip("[しごと]b [しごと]休ディー 休シー a normal", "置き換え");
     const idOf = (tabs, title) => tabs.find((tab) => tab.title === title).id;
     assert.equal(idOf(await listTabs(chrome), "題名 /b"), idOf(before, "題名 /b"), "開いているピンは、同じタブのまま");
@@ -86,7 +86,7 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
     await expectStrip("[仕事]休a [仕事]b [仕事]休c a normal", "元に戻す");
 
     const added = await importFile(JSON.stringify(data), "add");
-    assert.equal(added.detail, "3 件を加えます。");
+    assert.equal(added.detail, chrome.msg("addDetail", 3));
     await expectStrip("[仕事]休a [仕事]b [仕事]休c [しごと]休b [しごと]休ディー 休シー a normal", "追加");
     assert.deepEqual(site.requests, []);
 
@@ -96,7 +96,7 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
       while ($("release").disabled) await new Promise((r) => setTimeout(r, 50));
       return $("release-status").textContent;
     });
-    assert.equal(released, "すべて元のページに戻しました。");
+    assert.equal(released, chrome.msg("released"));
     await expectStrip("[仕事]a [仕事]b [仕事]c [しごと]b [しごと]d c a normal", "代替ページを元のページに戻す");
     assert.deepEqual([...site.requests].sort(), ["/a", "/b", "/c", "/c", "/d"], "1 件につき 1 回だけ通信する");
   });
