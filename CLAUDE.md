@@ -45,6 +45,7 @@ Chrome 159 で実際に確認したもの。
 - タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - `commands` の `suggested_key` に Chrome が使っているキーを書いても、何も言わずに無視される。割り当ては拡張から変えられず、利用者が `chrome://extensions/shortcuts` で変える。
 - 開いた直後のポップアップで `navigator.clipboard` を使うと失敗する。`copy` イベントと `document.execCommand("copy")` なら、権限なしで書き込める。
+- `runtime.getContexts` で開いているポップアップを探すとき、`windowIds` で絞ると見つからない。ポップアップの `windowId` は -1 になる。
 - Service Worker は随時停止する。状態をグローバル変数だけに置かず、`storage.session` に保存する。
 - ピンのリンクから開いたタブは、まずピンの隣（グループの中や、区切りより上）に作られる。`onCreated` の処理が済むまで、ドラッグで入れられたタブと見分けられない（`background.js` の `arriving`）。
 - タブのイベントは続けて届く。状態を読み書きする処理と休止は、`background.js` の `run` で 1 件ずつ順番に実行する。

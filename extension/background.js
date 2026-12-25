@@ -116,7 +116,8 @@ async function openPopup(windowId, retries = 20) {
  *   copy はクリップボードに入れる文、message は伝える文
  */
 async function showInPopup(windowId, request) {
-  const [opened] = await chrome.runtime.getContexts({ contextTypes: ["POPUP"], windowIds: [windowId] });
+  // ポップアップのウィンドウの番号は -1 になるので、番号では探せない。別のウィンドウへ移ると閉じるので、あっても 1 つだけ。
+  const [opened] = await chrome.runtime.getContexts({ contextTypes: ["POPUP"] });
   await chrome.storage.session.set({ popupRequest: request });
   // もう開いているポップアップは、頼まれたことに自分で気づく。
   if (opened) return;
