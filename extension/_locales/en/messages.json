@@ -1,7 +1,7 @@
 {
   "lang": { "message": "en" },
   "extName": { "message": "Pinned Tabs & Groups" },
-  "extDescription": { "message": "Pins that stay when you close them, wake up when you click them, and free up memory while you don't need them." },
+  "extDescription": { "message": "Arc- and Dia-style pinned tabs. A reserved seat for your everyday sites: always in place like bookmarks, ready to use like tabs." },
   "separator": { "message": ", " },
   "pinnedTabs": { "message": "Pinned tabs" },
   "ungrouped": { "message": "Ungrouped" },

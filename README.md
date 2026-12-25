@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-A Chrome extension that turns tabs into pins: they stay where they are when you close them, and they use almost no memory until you need them. Inspired by pinned tabs in the Arc and Dia browsers, it keeps the sites you use every day in a fixed place.
+Arc- and Dia-style pinned tabs for Chrome. Turn the sites you use every day into pins, and they get a reserved seat in your browser, apart from your temporary tabs. They stay put like bookmarks, even when you close them, and you work in them like tabs.
 
 - Close a pin with `Cmd+W` and it stays in the same place, suspended. Select it to open the page again
 - Pins you haven't used for 30 minutes are suspended automatically to free up memory. Text you were typing and the scroll position come back when you select them

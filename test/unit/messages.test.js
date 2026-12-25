@@ -36,6 +36,7 @@ test("文言: 画面に出す文を、コードに直接書かない", () => {
 test("文言: 名前と説明は、Chrome ウェブストアの文字数に収まる", () => {
   for (const lang of LANGS) {
     assert.ok(messages[lang].extName.message.length <= 75, lang);
+    assert.equal(messages[lang].extName.message, messages.en.extName.message, "名前は訳さない");
     assert.ok(messages[lang].extDescription.message.length <= 132, lang);
   }
 });
