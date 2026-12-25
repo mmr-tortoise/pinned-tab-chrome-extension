@@ -16,7 +16,7 @@ Chrome のタブグループ、固定タブ、区切りより上のタブを、�
 
 - **外部へ通信しない。** `fetch` などの通信、外部の CDN やフォント、解析ツールを入れない。CSP の `connect-src 'none'` を緩めない。
 - **`storage.sync` を使わない。** Chrome の同期で外部に出るため、`storage.local` と `storage.session` だけを使う。
-- **権限を増やさない。** `tabs`、`tabGroups`、`storage`、`alarms`、`favicon` のみ。`host_permissions` と content script は使わない。増やす必要が出たら、先にユーザーに確認する。
+- **権限を増やさない。** `tabs`、`tabGroups`、`storage`、`alarms`、`favicon`、`contextMenus` のみ。`host_permissions` と content script は使わない。増やす必要が出たら、先にユーザーに確認する。
 - **作業中のタブを遷移させない。** `tabs.update` で URL を変えてよいのは、ピンと、拡張が作った代替ページや区切りだけ。
 - **実行時の依存ライブラリとビルド工程を入れない。** 素の JavaScript（ES Modules）で書く。`package.json` の `devDependencies` は検査用で、`extension/` から読み込まない。
 - スペース管理や独自のタブ一覧など、設計書の「やらないこと」を足さない。
@@ -38,6 +38,8 @@ Chrome 159 で実際に確認したもの。
 - ピンを閉じると Chrome が隣のタブを一瞬選び、休止中のピンを起こすことがある。
 - 起動時に復元された代替ページは、読み込み直してから休止しないと題名が戻らない。
 - `Cmd+Shift+T` でウィンドウごと復元されたタブは、`url` が空で `pendingUrl` に URL が入り、`openerTabId` も付く。1 つだけ復元したタブとは違う。
+- `action.openPopup()` は前面のウィンドウにしか開けず、`windows.update` で前面に出した直後は失敗する。開けるまで少し待って試す。
+- タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - Service Worker は随時停止する。状態をグローバル変数だけに置かず、`storage.session` に保存する。
 - ピンのリンクから開いたタブは、まずピンの隣（グループの中や、区切りより上）に作られる。`onCreated` の処理が済むまで、ドラッグで入れられたタブと見分けられない（`background.js` の `arriving`）。
 - タブのイベントは続けて届く。状態を読み書きする処理と休止は、`background.js` の `run` で 1 件ずつ順番に実行する。

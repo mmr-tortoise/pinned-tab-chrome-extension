@@ -61,6 +61,7 @@ const SYNC_DELAY_MS = 200;
 // Chrome の起動時、復元中のタブが増えなくなるのを確かめる間隔。
 const RESTORE_CHECK_MS = 200;
 const IDLE_ALARM = "idle";
+const RENAME_PIN = "rename-pin";
 
 let queue = Promise.resolve();
 
@@ -96,6 +97,34 @@ function scheduleSuspend() {
   idleTimer = setTimeout(() => run(suspendIdlePins), SETTLE_MS + 100);
 }
 
+/** ポップアップは前面のウィンドウにしか開けず、前面に出るまで少しかかる。開けるまで、1 秒ほど試す。 */
+async function openPopup(windowId, retries = 20) {
+  try {
+    await chrome.action.openPopup({ windowId });
+  } catch (error) {
+    if (retries === 0) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await openPopup(windowId, retries - 1);
+  }
+}
+
+/**
+ * ポップアップを開き、タブのピンの編集欄を出す。ピンではないタブなら、そのことを伝える。
+ * @param {chrome.tabs.Tab} tab
+ */
+async function openPinEditor({ id, windowId }) {
+  const pinId = (await run((session) => session.tabs[id]?.pinId)) ?? null;
+  await chrome.storage.session.set({ popupRequest: { pinId } });
+  try {
+    await chrome.windows.update(windowId, { focused: true });
+    await openPopup(windowId);
+  } catch (error) {
+    // 残しておくと、次にアイコンから開いたときに編集欄が出てしまう。
+    await chrome.storage.session.remove("popupRequest");
+    console.error(error);
+  }
+}
+
 // --- イベント ---
 
 // 起動、更新、有効化のどれでも、動き出したら照合する。照合済みなら何も起きない。
@@ -112,6 +141,15 @@ void chrome.alarms.get(IDLE_ALARM).then(async (alarm) => {
 });
 chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === IDLE_ALARM) run(suspendIdlePins);
+});
+
+// タブの右クリックメニュー。項目は Chrome が保存するので、拡張を入れたときと更新したときだけ作る。
+chrome.runtime.onInstalled.addListener(async () => {
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({ id: RENAME_PIN, title: "ピンの名前を変更", contexts: ["tab"] });
+});
+chrome.contextMenus.onClicked.addListener(({ menuItemId }, tab) => {
+  if (menuItemId === RENAME_PIN && tab) void openPinEditor(tab);
 });
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {

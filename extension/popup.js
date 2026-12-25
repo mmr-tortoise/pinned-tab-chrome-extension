@@ -60,8 +60,9 @@ function openMenu(id, editing = false) {
   void render(true);
 }
 
-function toggleGroup(id) {
-  if (!collapsed.delete(id)) collapsed.add(id);
+function toggleGroup(id, isCollapsed) {
+  if (isCollapsed) collapsed.delete(id);
+  else collapsed.add(id);
   menu = { id: null, editing: false };
   message.textContent = "";
   void chrome.storage.local.set({ popupCollapsed: [...collapsed] });
@@ -133,11 +134,12 @@ const moreButton = (id, name) =>
 function fixedGroup(group, session, tabs) {
   // 固定タブとグループなしのピンは、Chrome のグループではないので、まとめて外す操作は出さない。
   const actions = isBuiltInGroup(group.id) ? [] : [moreButton(group.id, group.title)];
-  const isCollapsed = collapsed.has(group.id);
+  // 折りたたんだグループのピンでも、右クリックメニューから編集するときは見せる。
+  const isCollapsed = collapsed.has(group.id) && !group.pins.some((pin) => pin.id === menu.id);
   const count = group.pins.length;
   const fold = keyed(
     `fold-${group.id}`,
-    button("", () => toggleGroup(group.id), {
+    button("", () => toggleGroup(group.id, isCollapsed), {
       className: "fold",
       ariaExpanded: String(!isCollapsed),
       ariaLabel: `${groupName(group)}（${count} 件）`,
@@ -251,4 +253,12 @@ chrome.storage.onChanged.addListener(() => {
   if (!menu.editing) void render();
 });
 
-await render();
+// タブの右クリックメニューから開かれたときは、そのピンの編集欄を出す。
+/** @type {{ popupRequest?: { pinId: string | null } }} */
+const { popupRequest } = await chrome.storage.session.get("popupRequest");
+if (popupRequest) {
+  await chrome.storage.session.remove("popupRequest");
+  if (popupRequest.pinId) menu = { id: popupRequest.pinId, editing: true };
+  else message.textContent = "このタブはピンではないので、名前を変えられません。";
+}
+await render(menu.editing);
