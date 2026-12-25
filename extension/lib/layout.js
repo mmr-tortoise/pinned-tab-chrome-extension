@@ -28,6 +28,12 @@ export function withAreas(tabs, { windowId, dividerId = null }) {
   });
 }
 
+/** ピンでも固定タブでも区切りでもないタブ。固定グループではないグループの中のタブも含む。 */
+export const normalTabs = (tabs, session) =>
+  withAreas(tabs, session).filter(
+    (t) => !t.pinned && !session.tabs[t.id] && t.id !== session.dividerId && !Object.values(session.groups).includes(t.groupId),
+  );
+
 /** 固定グループと区切りより後ろで最初の位置。どちらも無ければ、Chrome の固定タブの直後。 */
 export function firstNormalIndex(tabs, fixedGroupIds, dividerId = null) {
   const last = tabs.findLastIndex((t) => t.pinned || fixedGroupIds.includes(t.groupId) || t.id === dividerId);
