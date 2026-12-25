@@ -48,3 +48,46 @@ test("ポップアップの一覧を折りたたむと、開き直してもそ�
   assert.deepEqual(await openPopup("仕事"), ["仕事", "pin1", "pin2", "開発", "pin3"], "もう一度押すと開く");
   assert.deepEqual(site.requests, []);
 });
+
+test("右クリックメニューからの依頼で、折りたたんだグループのピンでも編集欄が開く", { timeout: 30000 }, async (t) => {
+  const site = await startSite();
+  const chrome = await launch({ urls: [`${site.origin}/normal`] });
+  t.after(async () => {
+    await chrome.close();
+    site.close();
+  });
+  await openFixedGroup(chrome, "仕事", [`${site.origin}/pin1`, `${site.origin}/pin2`]);
+  // Chrome のメニューは画面なしでは押せない。項目があることと、選んだ後のポップアップの動きを確かめる。
+  await chrome.run(() => globalThis.chrome.contextMenus.update("rename-pin", { enabled: true }));
+  const pinId = await chrome.run(async () => {
+    const { local, session } = globalThis.chrome.storage;
+    const group = (await local.get("config")).config.groups.find((g) => g.title === "仕事");
+    await local.set({ popupCollapsed: [group.id] });
+    await session.set({ popupRequest: { pinId: group.pins[1].id } });
+    return group.pins[1].id;
+  });
+  const edited = await chrome.runInPopup(async () => {
+    const until = async (get) => {
+      while (!get()) await new Promise((resolve) => setTimeout(resolve, 20));
+      return get();
+    };
+    const input = /** @type {HTMLInputElement} */ (await until(() => document.querySelector("form input")));
+    const before = { value: input.value, focused: document.activeElement === input };
+    input.value = "資料";
+    input.form.requestSubmit();
+    await until(() => !document.querySelector("form"));
+    return { ...before, pinsAfter: document.querySelectorAll(".pin").length };
+  });
+  assert.deepEqual(edited, { value: "題名 /pin2", focused: true, pinsAfter: 0 }, "保存すると、また折りたたむ");
+  const pins = await chrome.run(async () => (await globalThis.chrome.storage.local.get("config")).config.groups.find((g) => g.title === "仕事").pins);
+  assert.equal(pins.find((pin) => pin.id === pinId).title, "資料");
+
+  await chrome.run(() => globalThis.chrome.storage.session.set({ popupRequest: { pinId: null } }));
+  const messageAfter = () =>
+    chrome.runInPopup(async () => {
+      while (!document.querySelector(".fold")) await new Promise((resolve) => setTimeout(resolve, 20));
+      return document.getElementById("message").textContent;
+    });
+  assert.match(await messageAfter(), /ピンではない/);
+  assert.equal(await messageAfter(), "", "依頼は 1 回だけ使う");
+});
