@@ -7,6 +7,7 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { getMessage } from "../messages.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const CHROME_DIR = join(ROOT, ".chrome-for-testing");
@@ -14,6 +15,11 @@ const IS_MAC = process.platform === "darwin";
 const BINARY = IS_MAC ? "chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" : "chrome-linux*/chrome";
 // Ubuntu は、決まった場所に入れた Chrome 以外にサンドボックスを使わせない。開くのは手元のサーバーだけなので切る。
 const OS_ARGS = IS_MAC ? ["--use-mock-keychain"] : ["--no-sandbox", "--password-store=basic"];
+
+// Chrome の表示言語（en か ja）。指定しなければ OS の言語になる。macOS の Chrome は、画面を出さないと指定を受け付けない。
+const { E2E_LANG } = process.env;
+if (IS_MAC && E2E_LANG) throw new Error("macOS では E2E_LANG を指定できません");
+const LANG_ARGS = E2E_LANG ? [`--lang=${E2E_LANG}`] : [];
 
 /** manifest.json の key から決まる拡張の ID。 */
 const EXTENSION_ID = createHash("sha256")
@@ -121,6 +127,7 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
       "--no-first-run",
       "--no-default-browser-check",
       ...OS_ARGS,
+      ...LANG_ARGS,
       ...args,
       ...urls,
     ],
@@ -174,10 +181,25 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
     clearTimeout(timer);
   };
 
+  const run = async (fn, ...params) => {
+    const worker = await attach(isWorker, "Service Worker の起動");
+    try {
+      return await evaluate(worker.sessionId, fn, params);
+    } finally {
+      await devtools.send("Target.detachFromTarget", { sessionId: worker.sessionId });
+    }
+  };
+  const lang = await run(() => globalThis.chrome.i18n.getMessage("lang"));
+  if (E2E_LANG && lang !== E2E_LANG) throw new Error(`${E2E_LANG} を指定したのに、${lang} で起動しました`);
+
   return {
     exited,
     profile,
     quit,
+    /** 画面の文言の言語。 */
+    lang,
+    /** その言語での、画面の文言。 */
+    msg: (key, ...values) => getMessage(lang, key, values),
     /** 拡張を再読み込みする。 */
     async reloadExtension() {
       // デベロッパーモードがオフのままだと、再読み込みした拡張は Chrome に無効化される。
@@ -196,14 +218,7 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
       await workerReady();
     },
     /** 拡張の Service Worker の中で関数を実行する。 */
-    async run(fn, ...params) {
-      const worker = await attach(isWorker, "Service Worker の起動");
-      try {
-        return await evaluate(worker.sessionId, fn, params);
-      } finally {
-        await devtools.send("Target.detachFromTarget", { sessionId: worker.sessionId });
-      }
-    },
+    run,
     /** 表示中のページの中で関数を実行する。 */
     async runInPage(url, fn, ...params) {
       const page = await attach((t) => t.type === "page" && t.url === url, `${url} の表示`);

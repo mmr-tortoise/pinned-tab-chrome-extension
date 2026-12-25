@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addToConfig, comparePins, exportConfig, parseImport, replaceConfig } from "../../extension/lib/transfer.js";
+import { getMessage } from "../messages.js";
+
+// @ts-expect-error 文言を取り出すところだけを代える
+globalThis.chrome = { i18n: { getMessage: (key, values) => getMessage("ja", key, values) } };
 
 const pin = (id, extra = {}) => ({ id, title: id, url: `https://${id}.test/`, keepAwake: false, ...extra });
 const builtIn = (id, title, ...pins) => ({ id, title, color: null, collapsed: false, pins });
@@ -103,17 +107,17 @@ test("インポート: 不正なら、場所と理由を示して断る", () => 
     ['{"version":2}', /^version: 1 にだけ/],
     ["{}", /^version: /],
     ['{"version":1,"group":[]}', /知らない項目「group」/],
-    ['{"version":1,"settings":{"suspendAfterMinutes":1.5}}', /^settings の suspendAfterMinutes: /],
-    ['{"version":1,"settings":{"suspendAfterMinutes":-1}}', /^settings の suspendAfterMinutes: /],
+    ['{"version":1,"settings":{"suspendAfterMinutes":1.5}}', /^settings > suspendAfterMinutes: /],
+    ['{"version":1,"settings":{"suspendAfterMinutes":-1}}', /^settings > suspendAfterMinutes: /],
     ['{"version":1,"groups":{}}', /^groups: \[ \]/],
-    ['{"version":1,"groups":[{"title":1}]}', /^groups の 1 番目: title/],
-    ['{"version":1,"groups":[{"color":"black"}]}', /^groups の 1 番目: 使えない色「black」/],
-    ['{"version":1,"groups":[{"collapsed":"no"}]}', /^groups の 1 番目 の collapsed: /],
-    ['{"version":1,"groups":[{"pins":[{"url":"a.test"},{"title":"x"}]}]}', /^groups の 1 番目 の pins の 2 番目: 登録できない URL/],
-    ['{"version":1,"pinnedTabs":[{"url":"javascript:alert(1)"}]}', /^pinnedTabs の 1 番目: 登録できない URL/],
+    ['{"version":1,"groups":[{"title":1}]}', /^groups #1: title/],
+    ['{"version":1,"groups":[{"color":"black"}]}', /^groups #1: 使えない色「black」です。grey、blue、/],
+    ['{"version":1,"groups":[{"collapsed":"no"}]}', /^groups #1 > collapsed: /],
+    ['{"version":1,"groups":[{"pins":[{"url":"a.test"},{"title":"x"}]}]}', /^groups #1 > pins #2: 登録できない URL です（url がありません）/],
+    ['{"version":1,"pinnedTabs":[{"url":"javascript:alert(1)"}]}', /^pinnedTabs #1: 登録できない URL/],
     ['{"version":1,"pinnedTabs":[{"url":"chrome-extension://abc/x.html"}]}', /登録できない URL/],
-    ['{"version":1,"pinnedTabs":[{"url":"a.test","keepAwake":1}]}', /^pinnedTabs の 1 番目 の keepAwake: /],
-    ['{"version":1,"pinnedTabs":[null]}', /^pinnedTabs の 1 番目: \{ \}/],
+    ['{"version":1,"pinnedTabs":[{"url":"a.test","keepAwake":1}]}', /^pinnedTabs #1 > keepAwake: /],
+    ['{"version":1,"pinnedTabs":[null]}', /^pinnedTabs #1: \{ \}/],
   ];
   for (const [text, message] of cases) assert.throws(() => parseImport(text), { message }, text);
 });

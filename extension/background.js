@@ -17,6 +17,7 @@ import {
   saveConfig,
   UNGROUPED_GROUP_ID,
 } from "./lib/config.js";
+import { groupName, msg, plural } from "./lib/i18n.js";
 import { canSuspend, pickIdlePins, SETTLE_MS } from "./lib/idle.js";
 import { NO_GROUP, normalTabs, passDivider, pickNextTab, UNGROUPED_AREA, withAreas } from "./lib/layout.js";
 import { findHomeWindow, matchTabs, readStrip, restoreRemoved, withRestoredAreas } from "./lib/reconcile.js";
@@ -127,28 +128,28 @@ async function showInPopup(windowId, request) {
 
 const pinIdOfTab = (session, tabId) => {
   const pinId = session.tabs[tabId]?.pinId;
-  if (!pinId) throw new Error("このタブはピンではありません");
+  if (!pinId) throw new Error(msg("notPin"));
   return pinId;
 };
 
 /**
- * タブの右クリックメニュー。選ばれるまでどのタブか分からないので、どの項目もすべてのタブに出る。
+ * タブの右クリックメニュー。title は _locales の文の名前。選ばれるまでどのタブか分からないので、どの項目もすべてのタブに出る。
  * select は、右クリックしたタブと対象のタブを受け取り、ポップアップに見せるもの（showInPopup の request）があれば返す。
  */
 const MENU = [
   {
     id: "toggle-pins",
-    title: "ピンにする / 登録を外す",
+    title: "menuTogglePins",
     select: (session, tabId, tabIds) => operations.togglePins(session, { tabId, tabIds }),
   },
   {
     id: "toggle-group",
-    title: "グループを固定グループにする / 登録を外す",
+    title: "menuToggleGroup",
     select: (session, tabId) => operations.toggleGroup(session, { tabId }),
   },
   {
     id: "new-group",
-    title: "新しい固定グループに入れる…",
+    title: "menuNewGroup",
     select: async (session, _tabId, tabIds) => {
       await pickRegistrable(session, tabIds);
       return { newGroup: tabIds };
@@ -156,17 +157,23 @@ const MENU = [
   },
   {
     id: "edit-pin",
-    title: "ピンの名前と URL を変更…",
+    title: "menuEditPin",
     select: async (session, tabId) => ({ pinId: pinIdOfTab(session, tabId) }),
   },
   {
     id: "use-current-page",
-    title: "今のページを元のページにする",
+    title: "useCurrentPage",
     select: async (session, tabId) => {
       await operations.useCurrentPage(session, { pinId: pinIdOfTab(session, tabId) });
-      return { message: "今のページを、このピンの元のページにしました。" };
+      return { message: msg("currentPageUsed") };
     },
   },
+];
+
+/** Chrome に登録する項目。拡張の名前のサブメニューを Chrome に任せると、名前の & が消えるので、自分で作る。 */
+const menuItems = () => [
+  { id: "root", title: msg("extName").replaceAll("&", "&&") },
+  ...MENU.map(({ id, title }) => ({ id, title: msg(title), parentId: "root" })),
 ];
 
 async function onMenuClicked(itemId, tabId, windowId) {
@@ -204,7 +211,11 @@ chrome.alarms.onAlarm.addListener(({ name }) => {
 // 右クリックメニューの項目は Chrome が保存するので、拡張を入れたときと更新したときだけ作る。
 chrome.runtime.onInstalled.addListener(async () => {
   await chrome.contextMenus.removeAll();
-  for (const { id, title } of MENU) chrome.contextMenus.create({ id, title, contexts: ["tab"] });
+  for (const item of menuItems()) chrome.contextMenus.create({ ...item, contexts: ["tab"] });
+});
+// Chrome の表示言語は、起動し直したときに変わる。
+chrome.runtime.onStartup.addListener(async () => {
+  for (const { id, title } of menuItems()) await chrome.contextMenus.update(id, { title });
 });
 chrome.contextMenus.onClicked.addListener(({ menuItemId }, tab) => {
   if (tab) void onMenuClicked(menuItemId, tab.id, tab.windowId);
@@ -572,7 +583,7 @@ function release(items) {
   void releasePlaceholders(items.map(({ pin, tabId }) => ({ tabId, url: pin.url })));
 }
 
-const unregisteredMessage = (pins) => `登録を外しました: ${pins.length === 1 ? `「${pins[0].title}」` : `${pins.length} 件のピン`}`;
+const unregisteredMessage = (pins) => (pins.length === 1 ? msg("pinRemoved", pins[0].title) : msg("pinsRemoved", pins.length));
 
 function keepUndo(session, config, message, whole = false) {
   session.undo = { config: structuredClone(config), message, whole };
@@ -622,9 +633,9 @@ async function applyConfig(session, next, windowId) {
 async function pickRegistrable(session, tabIds) {
   const all = (await Promise.all(tabIds.map(getTab))).filter(Boolean);
   const tabs = all.filter((t) => session.tabs[t.id] || isRegistrableUrl(t.url));
-  if (tabs.length === 0) throw new Error("このページは登録できません");
+  if (tabs.length === 0) throw new Error(msg("pageNotRegistrable"));
   const rest = all.length - tabs.length;
-  return { tabs, message: rest > 0 ? `登録できないタブ ${rest} 件は、そのままにしました。` : undefined };
+  return { tabs, message: rest > 0 ? plural("tabsSkipped", rest) : undefined };
 }
 
 /** タブを、グループなしのピンにする。ピンのあるウィンドウの外にあれば、そこへ移す。 */
@@ -675,12 +686,12 @@ function dropEmptyGroups(config, session) {
 const operations = {
   /** 登録できないタブは外へ出し、その件数を伝える。 */
   async registerGroup(session, { groupId }) {
-    if (Object.values(session.groups).includes(groupId)) throw new Error("このグループは登録済みです");
+    if (Object.values(session.groups).includes(groupId)) throw new Error(msg("groupAlreadyRegistered"));
     const chromeGroup = await chrome.tabGroups.get(groupId);
     const tabs = await chrome.tabs.query({ groupId });
     const pinned = tabs.filter((t) => isRegistrableUrl(t.url));
     const excluded = tabs.filter((t) => !isRegistrableUrl(t.url));
-    if (pinned.length === 0) throw new Error("登録できるタブがありません");
+    if (pinned.length === 0) throw new Error(msg("noRegistrableTabs"));
 
     const config = await loadConfig();
     const group = createGroup(chromeGroup, pinned);
@@ -694,11 +705,11 @@ const operations = {
 
     for (const tab of excluded) await moveOut(session, tab);
     await fillPins(config, session, windowId);
-    if (excluded.length > 0) return { message: `登録できないタブ ${excluded.length} 件を、グループの外へ出しました。` };
+    if (excluded.length > 0) return { message: plural("tabsMovedOut", excluded.length) };
   },
 
   async registerTab(session, { tabId }) {
-    if (session.tabs[tabId]) throw new Error("このタブは登録済みです");
+    if (session.tabs[tabId]) throw new Error(msg("tabAlreadyRegistered"));
     return registerTabs(session, [tabId]);
   },
 
@@ -711,7 +722,7 @@ const operations = {
   /** タブの入っているグループを、固定グループにする。固定グループなら、登録を外す。 */
   async toggleGroup(session, { tabId }) {
     const { groupId } = await chrome.tabs.get(tabId);
-    if (groupId === NO_GROUP) throw new Error("このタブはグループに入っていません");
+    if (groupId === NO_GROUP) throw new Error(msg("tabNotInGroup"));
     const fixedId = Object.keys(session.groups).find((id) => session.groups[id] === groupId);
     if (!fixedId) return operations.registerGroup(session, { groupId });
     await operations.unregisterGroup(session, { groupId: fixedId });
@@ -741,7 +752,7 @@ const operations = {
     const config = await loadConfig();
     const group = config.groups.find((g) => g.id === groupId);
     if (!group) return;
-    keepUndo(session, config, `登録を外しました: 「${group.title || "名前のないグループ"}」`);
+    keepUndo(session, config, msg("groupRemoved", groupName(group)));
     config.groups = config.groups.filter((g) => g !== group);
     await saveConfig(config);
 
@@ -769,9 +780,9 @@ const operations = {
 
   async editPin(session, { pinId, title, url }) {
     const name = title.replace(/\s+/g, " ").trim();
-    if (!name) throw new Error("名前を入力してください");
+    if (!name) throw new Error(msg("nameRequired"));
     const normalized = normalizeUrl(url);
-    if (!normalized) throw new Error("この URL は登録できません");
+    if (!normalized) throw new Error(msg("urlNotRegistrable"));
     const config = await loadConfig();
     const found = findPin(config, pinId);
     if (!found) return;
@@ -786,7 +797,7 @@ const operations = {
     const config = await loadConfig();
     const found = findPin(config, pinId);
     const tab = await getTab(tabIdOfPin(session, pinId));
-    if (!found || !tab || !isRegistrableUrl(tab.url)) throw new Error("このページは元のページにできません");
+    if (!found || !tab || !isRegistrableUrl(tab.url)) throw new Error(msg("cannotUseCurrentPage"));
     found.pin.url = tab.url;
     await saveConfig(config);
   },
@@ -827,7 +838,7 @@ const operations = {
   },
 
   async setSuspendMinutes(_session, { minutes }) {
-    if (!isSuspendMinutes(minutes)) throw new Error("0 から 1440 の整数を入力してください");
+    if (!isSuspendMinutes(minutes)) throw new Error(msg("invalidMinutes"));
     const config = await loadConfig();
     config.settings.suspendAfterMinutes = minutes;
     await saveConfig(config);
@@ -838,7 +849,7 @@ const operations = {
     const imported = parseImport(text);
     const before = await loadConfig();
     const replaces = mode === "replace";
-    keepUndo(session, before, replaces ? "構成を置き換えました" : "構成にピンを追加しました", true);
+    keepUndo(session, before, msg(replaces ? "configReplaced" : "configAdded"), true);
     await applyConfig(session, replaces ? replaceConfig(before, imported) : addToConfig(before, imported), windowId);
   },
 

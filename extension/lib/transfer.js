@@ -1,6 +1,7 @@
-// 構成のエクスポートとインポート。Chrome API を呼ばない純粋関数だけを置く。
+// 構成のエクスポートとインポート。文言のほかは Chrome API を呼ばない純粋関数だけを置く。
 
 import { addGroup, COLORS, isBuiltInGroup, isSuspendMinutes, normalizeUrl, PINNED_GROUP_ID, UNGROUPED_GROUP_ID } from "./config.js";
+import { msg } from "./i18n.js";
 
 const VERSION = 1;
 
@@ -19,49 +20,50 @@ export function exportConfig(config) {
   };
 }
 
-function check(condition, where, message) {
-  if (!condition) throw new Error(`${where}: ${message}`);
+/** 条件を満たさなければ、場所と、key の文を示して断る。 */
+function check(condition, where, key, ...values) {
+  if (!condition) throw new Error(`${where}: ${msg(key, ...values)}`);
 }
 
 function readObject(value, where, keys) {
-  check(typeof value === "object" && value !== null && !Array.isArray(value), where, "{ } の形ではありません");
+  check(typeof value === "object" && value !== null && !Array.isArray(value), where, "importNotObject");
   const unknown = Object.keys(value).find((key) => !keys.includes(key));
-  check(unknown === undefined, where, `知らない項目「${unknown}」があります`);
+  check(unknown === undefined, where, "importUnknownKey", unknown);
   return value;
 }
 
 function readList(value, where, readItem) {
-  check(Array.isArray(value), where, "[ ] の形ではありません");
-  return value.map((item, i) => readItem(item, `${where} の ${i + 1} 番目`));
+  check(Array.isArray(value), where, "importNotList");
+  return value.map((item, i) => readItem(item, `${where} #${i + 1}`));
 }
 
 function readBoolean(value, where) {
-  check(typeof value === "boolean", where, "true か false にしてください");
+  check(typeof value === "boolean", where, "importNotBoolean");
   return value;
 }
 
 function readPin(value, where) {
   const { title, url, keepAwake = false } = readObject(value, where, ["title", "url", "keepAwake"]);
   const normalized = typeof url === "string" ? normalizeUrl(url) : null;
-  check(normalized, where, `登録できない URL です（${url ?? "url がありません"}）`);
-  check(title === undefined || typeof title === "string", where, "title が文字ではありません");
+  check(normalized, where, "importBadUrl", url ?? msg("importNoUrl"));
+  check(title === undefined || typeof title === "string", where, "importTitleNotText");
   return {
     title: title?.replace(/\s+/g, " ").trim() || normalized,
     url: normalized,
-    keepAwake: readBoolean(keepAwake, `${where} の keepAwake`),
+    keepAwake: readBoolean(keepAwake, `${where} > keepAwake`),
   };
 }
 
 function readGroup(value, where) {
   const keys = ["title", "color", "collapsed", "pins"];
   const { title = "", color = "grey", collapsed = false, pins = [] } = readObject(value, where, keys);
-  check(typeof title === "string", where, "title が文字ではありません");
-  check(COLORS.includes(color), where, `使えない色「${color}」です。${COLORS.join("、")} のどれかにしてください`);
+  check(typeof title === "string", where, "importTitleNotText");
+  check(COLORS.includes(color), where, "importBadColor", color, COLORS.join(msg("separator")));
   return {
     title,
     color,
-    collapsed: readBoolean(collapsed, `${where} の collapsed`),
-    pins: readList(pins, `${where} の pins`, readPin),
+    collapsed: readBoolean(collapsed, `${where} > collapsed`),
+    pins: readList(pins, `${where} > pins`, readPin),
   };
 }
 
@@ -74,13 +76,13 @@ export function parseImport(text) {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    throw new Error(`JSON として読めません（${error.message}）`, { cause: error });
+    throw new Error(msg("importNotJson", error.message), { cause: error });
   }
   const keys = ["version", "settings", "pinnedTabs", "groups", "ungroupedPins"];
-  const { version, settings = {}, pinnedTabs = [], groups = [], ungroupedPins = [] } = readObject(data, "ファイル全体", keys);
-  check(version === VERSION, "version", `${VERSION} にだけ対応しています`);
+  const { version, settings = {}, pinnedTabs = [], groups = [], ungroupedPins = [] } = readObject(data, msg("importWholeFile"), keys);
+  check(version === VERSION, "version", "importBadVersion", VERSION);
   const { suspendAfterMinutes: minutes } = readObject(settings, "settings", ["suspendAfterMinutes"]);
-  check(minutes === undefined || isSuspendMinutes(minutes), "settings の suspendAfterMinutes", "0 から 1440 の整数にしてください");
+  check(minutes === undefined || isSuspendMinutes(minutes), "settings > suspendAfterMinutes", "invalidMinutes");
   return {
     settings: minutes === undefined ? {} : { suspendAfterMinutes: minutes },
     groups: [

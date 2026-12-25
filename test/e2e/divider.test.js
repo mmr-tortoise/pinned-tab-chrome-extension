@@ -17,7 +17,7 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
       (await listTabs(chrome, { withDivider: true }))
         .map((tab) => {
           const name = tab.divider ? "─" : tab.url.endsWith("newtab/") ? "新しいタブ" : tab.title.replace("題名 /", "");
-          return (tab.active ? "*" : "") + (tab.placeholder && tab.discarded ? "休" : "") + name;
+          return (tab.active ? "*" : "") + (tab.placeholder ? (tab.discarded ? "休" : "代") : "") + name;
         })
         .join(" ");
     const expectStrip = async (expected, what) => {
@@ -28,23 +28,29 @@ for (const args of [[], ["--disable-field-trial-config"]]) {
       const tabs = await listTabs(chrome, { withDivider: true });
       return tabs.find((tab) => (name === "─" ? tab.divider : tab.title === `題名 /${name}`));
     };
-    const select = async (name) => {
-      await chrome.run((id) => globalThis.chrome.tabs.update(id, { active: true }).then(() => {}), (await find(name)).id);
-    };
-    /** タブを、区切りのすぐ上か、すぐ下へ動かす。 */
-    const moveToDivider = async (name, side) => {
-      const [tab, divider] = [await find(name), await find("─")];
-      await chrome.run(
-        async (id, dividerId, below) => {
-          const { tabs } = globalThis.chrome;
-          const [from, to] = [(await tabs.get(id)).index, (await tabs.get(dividerId)).index];
-          await tabs.move(id, { index: to + (below ? 1 : 0) - (from < to ? 1 : 0) });
+    // 休止でタブ ID が変わることがあるので、調べるのと動かすのを、続けて Chrome の中で行う。
+    const select = (name) =>
+      chrome.run(
+        async (title) => {
+          const { tabs, runtime } = globalThis.chrome;
+          const tab = (await tabs.query({})).find((t) => (title ? t.title === title : t.url === runtime.getURL("divider.html")));
+          await tabs.update(tab.id, { active: true });
         },
-        tab.id,
-        divider.id,
+        name === "─" ? null : `題名 /${name}`,
+      );
+    /** タブを、区切りのすぐ上か、すぐ下へ動かす。 */
+    const moveToDivider = (name, side) =>
+      chrome.run(
+        async (title, below) => {
+          const { tabs, runtime } = globalThis.chrome;
+          const all = await tabs.query({});
+          const tab = all.find((t) => t.title === title);
+          const to = all.find((t) => t.url === runtime.getURL("divider.html")).index;
+          await tabs.move(tab.id, { index: to + (below ? 1 : 0) - (tab.index < to ? 1 : 0) });
+        },
+        `題名 /${name}`,
         side === "下",
       );
-    };
 
     await chrome.run(async (origin) => {
       for (const name of ["pin1", "pin2"]) await globalThis.chrome.tabs.create({ url: `${origin}/${name}`, active: false });

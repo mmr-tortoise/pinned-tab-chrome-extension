@@ -1,41 +1,39 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="color-scheme" content="light dark">
-    <title>固定グループ</title>
+    <title data-msg="extName"></title>
     <link rel="stylesheet" href="popup.css">
     <script type="module" src="popup.js"></script>
   </head>
   <body>
     <main id="groups"></main>
-    <p id="hint" hidden>
-      ピンにしたタブは、閉じても残ります。タブを右クリックして「固定グループ」のメニューから選ぶか、下のボタンで登録してください。
-    </p>
+    <p id="hint" data-msg="hint" hidden></p>
     <p id="message" role="status"></p>
     <footer id="undo" hidden>
       <span></span>
-      <button type="button">元に戻す</button>
+      <button type="button" data-msg="undo"></button>
     </footer>
     <footer id="close-confirm" hidden>
       <span></span>
-      <button type="button" id="close-cancel">やめる</button>
-      <button type="button" id="close-ok">閉じる</button>
+      <button type="button" id="close-cancel" data-msg="cancel"></button>
+      <button type="button" id="close-ok" data-msg="close"></button>
     </footer>
     <form id="new-group" hidden>
-      <label><span></span><input placeholder="名前（なくてもよい）"></label>
+      <label><span></span><input data-placeholder="optionalName"></label>
       <p role="alert"></p>
       <div>
-        <button type="button">やめる</button>
-        <button>作る</button>
+        <button type="button" data-msg="cancel"></button>
+        <button data-msg="create"></button>
       </div>
     </form>
     <footer id="actions">
-      <button type="button" id="register-tab" hidden>今のタブをピンにする</button>
+      <button type="button" id="register-tab" hidden data-msg="registerTab"></button>
       <button type="button" id="open-new-group" hidden></button>
-      <button type="button" id="close-normal" hidden>通常タブをすべて閉じる</button>
-      <button type="button" id="suspend-all" hidden>今すぐすべて休止</button>
-      <button type="button" id="settings">設定</button>
+      <button type="button" id="close-normal" hidden data-msg="closeNormal"></button>
+      <button type="button" id="suspend-all" hidden data-msg="suspendAll"></button>
+      <button type="button" id="settings" data-msg="settings"></button>
     </footer>
   </body>
 </html>

@@ -1,133 +1,139 @@
-# 固定グループ
+# Pinned Tabs & Groups
 
-Chrome のタブを、閉じても残り、メモリを食わない「ピン」にする拡張機能です。Arc や Dia の Pinned Tab のように、よく使うサイトを決まった場所に置いておけます。
+[日本語](README.ja.md)
 
-- `Cmd+W` で閉じても、同じ場所に休止した状態で残る。選ぶと元のページが開く
-- 30 分使わなかったピンは自動で休止し、メモリを空ける。書きかけの入力やスクロール位置は、選び直すと戻る
-- Chrome を起動したときも休止したまま並び、選ぶまで読み込まない
-- 外部へは一切通信しない
+A Chrome extension that turns tabs into pins: they stay where they are when you close them, and they use almost no memory until you need them. Keep the sites you use every day in a fixed place, much like Pinned Tabs in Arc and Dia.
 
-Chrome 159 で動作を確認しています。OS に依存する処理は無く、macOS、Windows、Linux の Chrome で使える作りです（Windows では動作を確認していません）。Chrome ウェブストアでは公開していません。
+- Close a pin with `Cmd+W` and it stays in the same place, suspended. Select it to open the page again
+- Pins you haven't used for 30 minutes are suspended automatically to free up memory. Text you were typing and the scroll position come back when you select them
+- When Chrome starts, pins stay suspended and load nothing until you select them
+- The extension never connects to the network
 
-この文書のショートカットは macOS の表記です。Windows と Linux では、`Cmd` を `Ctrl` に読み替えてください。
+Requires Chrome 150 or later. Tested with Chrome 159. Nothing in it depends on the operating system, so it is meant to work in Chrome on macOS, Windows, and Linux, but it has not been tested on Windows. It is not on the Chrome Web Store yet.
 
-## 導入
+The extension is in Japanese if Chrome is set to Japanese, and in English otherwise.
 
-1. このリポジトリを、動かさない場所に置く
-2. `chrome://extensions` を開き、右上の「デベロッパーモード」をオンにする
-3. 「パッケージ化されていない拡張機能を読み込む」で、`extension` フォルダを選ぶ
-4. ツールバーのパズルのピースから「固定グループ」を探し、ピン留めする
-5. `chrome://settings/onStartup` で「前回開いていたページを開く」を選ぶ
+Shortcuts in this document are for macOS. On Windows and Linux, use `Ctrl` instead of `Cmd`.
 
-デベロッパーモードは、オンのままにしてください。オフにすると、次に再読み込みしたときに拡張が無効になります。
+## Installation
 
-起動時の設定がほかのものでも動きますが、起動するたびに Chrome の「保存済みグループ」に同じ名前のグループが増えていきます。
+1. Put this repository somewhere you won't move it
+2. Open `chrome://extensions` and turn on "Developer mode" in the top right corner
+3. Choose "Load unpacked" and select the `extension` folder
+4. Click the puzzle piece in the toolbar, find "Pinned Tabs & Groups", and pin it
+5. Open `chrome://settings/onStartup` and choose "Continue where you left off"
 
-拡張を入れた時点で固定されているタブは、自動でピンになります。
+Leave Developer mode on. If you turn it off, the extension will be disabled the next time it is reloaded.
 
-### 更新
+Other startup settings work too, but each time Chrome starts, another copy of the same group is added to Chrome's saved tab groups.
 
-リポジトリを更新したら、`chrome://extensions` で「固定グループ」の再読み込みボタンを押します。登録も、開いているピンもそのまま残ります。
+Tabs that are already pinned in Chrome when you install the extension become pins automatically.
 
-## 使い方
+### Updating
 
-ピンの置き場所は 3 つあります。どれも先頭側に並び、最後のピンの下に「────」という区切りのタブが出ます。区切りより下が、ふつうのタブです。
+After you update the repository, click the reload button of "Pinned Tabs & Groups" in `chrome://extensions`. Your pins stay as they are, including the ones that are open.
 
-| 置き場所 | 登録する | 登録を外す |
+## Usage
+
+There are three places for pins. All of them are at the start of the tab strip, and a divider tab named "────" follows the last pin. Everything after the divider is a regular tab.
+
+| Place | To add | To remove |
 |---|---|---|
-| 固定タブ | タブを右クリックして「固定」 | 「固定を解除」 |
-| 固定グループ | アイコンから「今のタブで固定グループを作る」。今あるグループなら「固定グループにする」。その後は、タブをグループへドラッグ | 区切りより下へドラッグ、またはアイコンの `⋯` から「登録を外す」 |
-| グループなし | タブを区切りより上へドラッグ、またはアイコンから「今のタブをピンにする」 | 区切りより下へドラッグ |
+| Pinned tabs | Right-click a tab and choose Chrome's "Pin" | "Unpin" |
+| Pinned groups | Click the toolbar icon and choose "New pinned group from this tab", or "Pin group" for a group you already have. After that, drag tabs into the group | Drag the tab past the divider, or choose "Remove from pins" from `⋯` in the toolbar popup |
+| Ungrouped | Drag a tab before the divider, or click the toolbar icon and choose "Add this tab to pins" | Drag the tab past the divider |
 
-ピンの中のリンクから開いたタブは、ピンにならず、区切りのすぐ下に出ます。
+Tabs opened from links in a pin don't become pins. They open right after the divider.
 
-一覧が長くなったら、グループの見出しを押すと折りたためます。次に開いたときも、そのままです。タブの並びのグループの開閉とは連動しません。
+If the list in the popup gets long, click a group's name to fold it. It stays folded the next time you open the popup. This does not collapse the group in the tab strip.
 
-アイコンの `⋯` からは、次のこともできます。
+The `⋯` button in the popup also has these:
 
-- **編集:** ピンの名前と URL を変える。付けた名前がタブに出るのは、代替ページで休止しているとき。ページを開いている間は、サイトの題名が出る
-- **今のページを元のページにする:** 選んだときに開くページを、今見ているページに変える
-- **自動で休止しない:** Slack など、通知を受け取りたいサイトに使う。閉じたときと Chrome の起動時は、このピンも休止するので、起動した後に一度開くまで通知は届かない
+- **Edit:** Change the name and URL of a pin. The tab shows this name while it is suspended on a placeholder page. While the page is open, the tab shows the site's own title
+- **Use current page as pinned page:** Make the page you are on the one that opens when you select the pin
+- **Never suspend automatically:** For sites whose notifications you want, such as Slack. These pins are still suspended when you close them and when Chrome starts, so you won't get notifications until you open them once
 
-### タブの右クリックメニュー
+### Right-click menu of a tab
 
-Chrome 150 以降では、タブを右クリックして「固定グループ」を選んでも操作できます。
+You can also right-click a tab and choose "Pinned Tabs & Groups".
 
-- **ピンにする / 登録を外す:** 通常タブはピンになり、ピンは登録が外れる
-- **グループを固定グループにする / 登録を外す:** タブの入っているグループが対象
-- **新しい固定グループに入れる…:** 名前を付けて、固定グループを作る
-- **ピンの名前と URL を変更…:** ピンの編集欄を開く
-- **今のページを元のページにする:** 選んだときに開くページを、今見ているページに変える
+- **Add to pins / Remove from pins:** Turns a regular tab into a pin, and a pin into a regular tab
+- **Pin group / Unpin group:** Works on the group the tab is in
+- **Add to new pinned group…:** Asks for a name and creates a pinned group
+- **Edit pin name and URL…:** Opens the pin for editing
+- **Use current page as pinned page:** Makes the page you are on the one that opens when you select the pin
 
-複数のタブを選んでから右クリックすると、「ピンにする / 登録を外す」と「新しい固定グループに入れる…」は、選んだタブすべてが対象になります。どのタブにも同じ項目が出るのは、Chrome の制限です。
+If you select several tabs before you right-click, "Add to pins / Remove from pins" and "Add to new pinned group…" work on all of them. Every tab shows the same items because Chrome doesn't let extensions change them for each tab.
 
-### 通常タブをまとめて閉じる
+### Closing all regular tabs
 
-アイコンの「通常タブをすべて閉じる」で、今のウィンドウの、ピンでも固定タブでもないタブをまとめて閉じられます。件数を確認してから閉じます。
+"Close all regular tabs" in the popup closes every tab in the current window that is neither a pin nor pinned in Chrome. It shows the number of tabs and asks before it closes them.
 
-- 固定グループにしていないタブグループの中のタブも閉じます。
-- 書きかけの内容があるページは、Chrome が確認を出すことがあります。
-- 閉じたタブは、`Cmd+Shift+T` で 1 つずつ戻せます。
+- Tabs in groups that are not pinned groups are closed too.
+- Chrome may ask you to confirm if a page has unsaved changes.
+- Press `Cmd+Shift+T` to bring the tabs back one at a time.
 
-### 元に戻す
+### Undo
 
-間違えて登録を外したときは、アイコンの「元に戻す」で戻せます。戻せるのは直前の 1 回だけで、Chrome を終了すると消えます。
+If you remove a pin by mistake, choose "Undo" in the popup. You can undo only the last change, and only until you quit Chrome.
 
-### 設定
+### Settings
 
-アイコンの「設定」で、自動休止までの時間を変えられます。構成のエクスポートとインポートも、ここにあります。
+"Settings" in the popup lets you change how long to wait before pins are suspended, and export or import your configuration.
 
-構成はパソコンごとに独立しています。ほかのパソコンへ移すときや、名前と順番をまとめて直すときは、エクスポートした JSON ファイルを使います。形式は [設計書の 6 章](docs/design.md#6-データ) にあります。
+Each computer has its own configuration. To move it to another computer, or to change many names or the order at once, use the exported JSON file. The format is described in [chapter 6 of the design document](docs/design.md#6-データ) (in Japanese).
 
-**拡張を削除すると、登録はすべて消えます。** ときどきエクスポートしておいてください。
+**All your pins are lost when you remove the extension.** Export them from time to time.
 
-## 無効にする、削除する前に
+## Before you disable or remove the extension
 
-1. 「設定」で構成をエクスポートする
-2. 同じ画面の「代替ページをすべて元のページに戻す」を押し、終わるまで待つ
-3. `chrome://extensions` で無効にする、または削除する
-4. 「────」のタブが残っていたら閉じる
+1. Export your configuration in "Settings"
+2. On the same page, click "Restore all pinned pages" and wait until it finishes
+3. Disable or remove the extension in `chrome://extensions`
+4. If the "────" tab is still there, close it
 
-2 を飛ばすと、休止中のピンのタブは閉じられるか、開けなくなります。
+If you skip step 2, the tabs of suspended pins will close or stop opening.
 
-## 知っておくこと
+## Good to know
 
-- **固定タブの `Cmd+W` は 2 回必要。** 1 回目に Chrome が確認の案内を出します。拡張からは変えられません。固定グループとグループなしのピンは 1 回で閉じます。
-- **固定グループの最後の 1 枚を閉じるとき**は、Chrome がグループの削除を確認します。承諾しても、ピンは残ります。
-- **ピンを置けるのは 1 つのウィンドウだけ。** ほかのウィンドウの固定タブは、Chrome の標準どおり、閉じると消えます。固定グループを別のウィンドウへ移すと、ほかのピンも付いていきます。
-- **開いた直後だけ、未ログインに見えるサイトがある。** 休止中のピンを開くと、外部サイトのリンクを踏んだときと同じ扱いになり、一部の Cookie（`SameSite=Strict`）が最初の 1 回だけ送られないためです。ページの中で移動すると直ります。
-- **「保存済みグループ」に同じ名前のものが増えることがある。** ピンのあるウィンドウを閉じて、別のウィンドウに作り直したときなどです。拡張からは消せないので、気になれば手で消してください。
-- **ほかのパソコンに同じグループが現れる可能性がある。** タブグループは、Chrome の同期がオンだと Chrome 自身の機能で同期されることがあります。今のところ、実際に現れた例はありません。
-- **手元のファイル（`file:`）をピンにするには、** `chrome://extensions` の「固定グループ」の詳細で「ファイルの URL へのアクセスを許可する」をオンにします。
-- シークレットウィンドウでは動きません。
+- **Chrome's pinned tabs need `Cmd+W` twice.** Chrome shows a confirmation the first time, and extensions can't change that. Pins in pinned groups and ungrouped pins close with one press.
+- **When you close the last tab of a pinned group,** Chrome asks whether to delete the group. The pin stays even if you agree.
+- **Pins live in one window.** Tabs pinned in other windows disappear when you close them, as usual in Chrome. If you move a pinned group to another window, the other pins follow.
+- **Some sites look signed out right after you open them.** Opening a suspended pin counts as following a link from another site, so some cookies (`SameSite=Strict`) are not sent with the first request. It goes away when you move to another page of the site.
+- **Chrome's saved tab groups may collect duplicates,** for example when you close the window with your pins and they are created again in another one. Extensions can't delete them, so remove them yourself if they bother you.
+- **The same groups may appear on your other computers.** Chrome itself can sync tab groups when sync is on. We haven't seen this happen so far.
+- **To pin local files (`file:`),** turn on "Allow access to file URLs" on the details page of "Pinned Tabs & Groups" in `chrome://extensions`.
+- It doesn't work in Incognito windows.
 
-## プライバシー
+## Privacy
 
-拡張から外部への通信は、拡張自身の設定（CSP）で禁止しています。ピンの一覧や設定は、使っている Chrome の中にだけ保存します。閲覧しているページの中身は読みません。
+The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit.
 
-| 権限 | 使いみち |
+| Permission | Used to |
 |---|---|
-| `tabs` | タブの URL と題名を読む |
-| `tabGroups` | タブグループを作る、名前や色を合わせる |
-| `storage` | ピンの一覧と設定を保存する |
-| `alarms` | 使っていないピンを 1 分ごとに調べる |
-| `favicon` | 休止中のピンに、サイトのアイコンを出す |
-| `contextMenus` | タブの右クリックメニューに項目を出す |
+| `tabs` | Read the URLs and titles of tabs |
+| `tabGroups` | Create tab groups and set their names and colors |
+| `storage` | Save your pins and settings |
+| `alarms` | Look for unused pins once a minute |
+| `favicon` | Show site icons on suspended pins |
+| `contextMenus` | Add items to the right-click menu of tabs |
 
-## 開発
+## Development
 
-素の JavaScript だけで書いてあり、ビルドも、拡張が使うライブラリもありません。検査とテストには Node.js を使います。
+The extension is written in plain JavaScript, with no build step and no runtime libraries. The checks and tests need Node.js.
 
 ```sh
-npm install           # 初回だけ。oxlint と TypeScript（型検査のみ）を入れる
+npm install           # Once. Installs oxlint and TypeScript (for type checking only)
 npm run lint          # oxlint
-npm run typecheck     # JavaScript のまま型を検査する
-npm test              # 単体テスト
-npm run e2e:install   # 初回だけ。テスト用の Chrome を取得する
-npm run e2e           # テスト用の Chrome で動作を確かめる
-npm run try           # テスト用の Chrome を開いて、手で試す
+npm run typecheck     # Type-checks the JavaScript
+npm test              # Unit tests
+npm run e2e:install   # Once. Downloads Chrome for Testing
+npm run e2e           # Tests the extension in Chrome for Testing
+npm run try           # Opens Chrome for Testing so you can try it yourself
 ```
 
-main へのプッシュとプルリクエストでは、GitHub Actions が `lint`、`typecheck`、`npm test`、`e2e` を実行します。E2E テストは macOS と Linux で動き、CI では Linux を使います。
+GitHub Actions runs `lint`, `typecheck`, `npm test`, and `e2e` on pull requests and on pushes to main. The E2E tests run on macOS and Linux. CI runs them on Linux, with Chrome in English and in Japanese. On Linux you can choose the language, as in `E2E_LANG=ja npm run e2e`. On macOS they use the language of the system.
 
-仕様と、Chrome の挙動の検証結果は [docs/design.md](docs/design.md)、用語は [GLOSSARY.md](GLOSSARY.md) にあります。
+The on-screen text is in `extension/_locales`. When you change it, change both English (`en`) and Japanese (`ja`).
+
+The [design document](docs/design.md) covers the specification and what we learned about how Chrome behaves, and the [glossary](GLOSSARY.md) defines the terms. Both are in Japanese, and so are the comments in the code.

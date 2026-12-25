@@ -1,6 +1,7 @@
 // ポップアップ。状態の変更はすべて background.js に頼み、ここでは表示だけを行う。
 
 import { hasPins, isBuiltInGroup, isRegistrableUrl, loadConfig } from "./lib/config.js";
+import { groupName, localizePage, msg, plural } from "./lib/i18n.js";
 import { normalTabs } from "./lib/layout.js";
 import { emptySession, loadSession, tabIdOfPin } from "./lib/session.js";
 import { isPlaceholder, isSuspended } from "./lib/tabs.js";
@@ -17,6 +18,7 @@ const GROUP_COLORS = {
   orange: "#e8710a",
 };
 
+localizePage();
 const { id: windowId } = await chrome.windows.getCurrent();
 const main = document.getElementById("groups");
 const message = document.getElementById("message");
@@ -110,7 +112,7 @@ async function render(opened = false) {
   registerTab.onclick = () => send("registerTab", { tabId: activeTab.id });
   const selected = tabs.filter((t) => t.highlighted && t.windowId === windowId);
   openNewGroup.hidden = !selected.some((t) => session.tabs[t.id] || isRegistrableUrl(t.url));
-  openNewGroup.textContent = selected.length > 1 ? `選んだタブ ${selected.length} 件で固定グループを作る` : "今のタブで固定グループを作る";
+  openNewGroup.textContent = selected.length > 1 ? msg("newGroupFromTabs", selected.length) : msg("newGroupFromTab");
   openNewGroup.onclick = () => {
     newGroupTabs = selected.map((t) => t.id);
     openMenu(NEW_GROUP, true);
@@ -118,7 +120,7 @@ async function render(opened = false) {
   newGroup.hidden = menu.id !== NEW_GROUP;
   if (opened && !newGroup.hidden) {
     const { length: count } = newGroupTabs;
-    newGroup.querySelector("span").textContent = `新しい固定グループの名前${count > 1 ? `（タブ ${count} 件）` : ""}`;
+    newGroup.querySelector("span").textContent = count > 1 ? msg("newGroupNameCount", count) : msg("newGroupName");
     newGroup.querySelector("p").textContent = "";
     newGroup.reset();
     newGroup.querySelector("input").focus();
@@ -127,13 +129,11 @@ async function render(opened = false) {
   const { length } = normalTabs(tabs.filter((t) => t.windowId === windowId), session);
   closeNormal.hidden = length === 0;
   closeConfirm.hidden = length === 0 || menu.id !== CLOSE_NORMAL;
-  closeConfirm.querySelector("span").textContent = `${length} 件を閉じますか？`;
+  closeConfirm.querySelector("span").textContent = plural("closeConfirm", length);
   if (opened && !closeConfirm.hidden) document.getElementById("close-ok").focus();
   undo.hidden = !session.undo;
   if (session.undo) undo.querySelector("span").textContent = session.undo.message;
 }
-
-const groupName = ({ title }) => title || "名前のないグループ";
 
 function groupLabel(group) {
   const mark = el("span", { className: "color" });
@@ -150,11 +150,11 @@ function keyed(key, node) {
 }
 
 const moreButton = (id, name) =>
-  keyed(id, button("⋯", () => openMenu(id), { className: "more", ariaLabel: `${name}の操作`, ariaExpanded: String(menu.id === id) }));
+  keyed(id, button("⋯", () => openMenu(id), { className: "more", ariaLabel: msg("actionsFor", name), ariaExpanded: String(menu.id === id) }));
 
 function fixedGroup(group, session, tabs) {
   // 固定タブとグループなしのピンは、Chrome のグループではないので、まとめて外す操作は出さない。
-  const actions = isBuiltInGroup(group.id) ? [] : [moreButton(group.id, group.title)];
+  const actions = isBuiltInGroup(group.id) ? [] : [moreButton(group.id, groupName(group))];
   // 折りたたんだグループのピンでも、右クリックメニューから編集するときは見せる。
   const isCollapsed = collapsed.has(group.id) && !group.pins.some((pin) => pin.id === menu.id);
   const count = group.pins.length;
@@ -163,7 +163,7 @@ function fixedGroup(group, session, tabs) {
     button("", () => toggleGroup(group.id, isCollapsed), {
       className: "fold",
       ariaExpanded: String(!isCollapsed),
-      ariaLabel: `${groupName(group)}（${count} 件）`,
+      ariaLabel: plural("groupWithCount", count, groupName(group)),
     }),
   );
   fold.append(...groupLabel(group));
@@ -171,7 +171,7 @@ function fixedGroup(group, session, tabs) {
   const section = el("section", {}, groupHeader([fold], ...actions));
   if (menu.id === group.id) {
     section.append(
-      keyed(group.id, el("div", { className: "menu" }, button("登録を外す", () => send("unregisterGroup", { groupId: group.id })))),
+      keyed(group.id, el("div", { className: "menu" }, button(msg("unregisterGroup"), () => send("unregisterGroup", { groupId: group.id })))),
     );
   }
   if (isCollapsed) return section;
@@ -198,7 +198,7 @@ function pinRow(pin, tab) {
     ),
     moreButton(pin.id, pin.title),
   );
-  keyed(`open-${pin.id}`, row.firstChild).ariaLabel = `${pin.title}（${awake ? "起動中" : "休止中"}）`;
+  keyed(`open-${pin.id}`, row.firstChild).ariaLabel = msg(awake ? "pinAwake" : "pinSuspended", pin.title);
   if (menu.id !== pin.id) return [row];
   return [row, keyed(pin.id, menu.editing ? editForm(pin) : pinMenu(pin, tab))];
 }
@@ -209,13 +209,13 @@ function pinMenu(pin, tab) {
   return el(
     "div",
     { className: "menu" },
-    button("今のページを元のページにする", () => send("useCurrentPage", { pinId: pin.id }), { disabled: !canUse }),
-    button("編集", () => openMenu(pin.id, true)),
-    button("自動で休止しない", () => send("setKeepAwake", { pinId: pin.id, keepAwake: !pin.keepAwake }), {
+    button(msg("useCurrentPage"), () => send("useCurrentPage", { pinId: pin.id }), { disabled: !canUse }),
+    button(msg("edit"), () => openMenu(pin.id, true)),
+    button(msg("keepAwake"), () => send("setKeepAwake", { pinId: pin.id, keepAwake: !pin.keepAwake }), {
       className: "toggle",
       ariaPressed: String(pin.keepAwake),
     }),
-    button("登録を外す", () => send("unregisterPin", { pinId: pin.id })),
+    button(msg("unregisterPin"), () => send("unregisterPin", { pinId: pin.id })),
   );
 }
 
@@ -231,16 +231,16 @@ function editForm(pin) {
   return el(
     "form",
     { onsubmit },
-    el("label", {}, "名前", title),
+    el("label", {}, msg("name"), title),
     el("label", {}, "URL", url),
     error,
-    el("div", {}, button("やめる", () => openMenu(null)), el("button", { textContent: "保存" })),
+    el("div", {}, button(msg("cancel"), () => openMenu(null)), el("button", { textContent: msg("save") })),
   );
 }
 
 function otherGroup(group) {
   const register = () => send("registerGroup", { groupId: group.id });
-  return el("section", {}, groupHeader(groupLabel(group), button("固定グループにする", register, { className: "register" })));
+  return el("section", {}, groupHeader(groupLabel(group), button(msg("registerGroup"), register, { className: "register" })));
 }
 
 undo.querySelector("button").onclick = () => send("undo", { windowId });
@@ -262,7 +262,7 @@ document.getElementById("close-cancel").onclick = () => {
 };
 document.getElementById("close-ok").onclick = async () => {
   const { error } = await send("closeNormalTabs", { windowId });
-  if (!error) message.textContent = "通常タブを閉じます。Chrome の「閉じたタブを開く」で、1 つずつ戻せます。";
+  if (!error) message.textContent = msg("closingNormal");
 };
 
 document.getElementById("settings").onclick = async () => {
@@ -273,7 +273,7 @@ document.getElementById("settings").onclick = async () => {
 suspendAll.onclick = async () => {
   const { count, error } = await send("suspendAll");
   if (error) return;
-  message.textContent = count > 0 ? `${count} 件を休止します。` : "休止できるピンはありません。";
+  message.textContent = count > 0 ? plural("suspending", count) : msg("nothingToSuspend");
 };
 
 // 編集中は、入力が消えないよう描き直さない。

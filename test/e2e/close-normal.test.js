@@ -58,7 +58,7 @@ test("通常タブだけをまとめて閉じ、休止中のピンを起こさ�
   await expectStrip(before, "はじめ");
   site.requests.length = 0;
 
-  assert.equal(await closeNormalTabs("close-cancel"), "4 件を閉じますか？");
+  assert.equal(await closeNormalTabs("close-cancel"), chrome.msg("closeConfirm", 4));
   await expectStrip(before, "やめると、何も閉じない");
 
   await closeNormalTabs("close-ok");
