@@ -226,14 +226,23 @@ footer button {
   font-weight: 600;
 }
 
+#close-confirm {
+  gap: 4px;
+}
+
+#close-confirm span {
+  flex: 1;
+}
+
 #actions {
   flex-wrap: wrap;
   gap: 0 8px;
   padding-left: 0;
 }
 
-/* 1 行目に置き、「今すぐすべて休止」と「設定」を 2 行目に並べる。 */
-#register-tab {
+/* 1 行に 1 つずつ置き、最後の行に「今すぐすべて休止」と「設定」を並べる。 */
+#register-tab,
+#close-normal {
   width: 100%;
   text-align: left;
 }

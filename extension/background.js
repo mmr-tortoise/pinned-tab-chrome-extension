@@ -17,7 +17,7 @@ import {
   UNGROUPED_GROUP_ID,
 } from "./lib/config.js";
 import { canSuspend, pickIdlePins, SETTLE_MS } from "./lib/idle.js";
-import { NO_GROUP, passDivider, pickNextTab, UNGROUPED_AREA, withAreas } from "./lib/layout.js";
+import { NO_GROUP, normalTabs, passDivider, pickNextTab, UNGROUPED_AREA, withAreas } from "./lib/layout.js";
 import { findHomeWindow, matchTabs, readStrip, restoreRemoved, withRestoredAreas } from "./lib/reconcile.js";
 import {
   clearSession,
@@ -654,6 +654,20 @@ const operations = {
     // 使い終わったばかりのピンは残っているので、落ち着くのを待つ。
     scheduleSuspend();
     return { count: targets.length };
+  },
+
+  /** windowId のウィンドウの通常タブをすべて閉じる。書きかけのページは、Chrome が確認を出し、答えるまで残る。 */
+  async closeNormalTabs(session, { windowId }) {
+    const tabs = await chrome.tabs.query({ windowId });
+    const targets = normalTabs(tabs, session);
+    // 閉じた後の移動先を Chrome に任せると、休止中のピンが選ばれて起きる。すべて閉じると、ウィンドウも消える。
+    if (targets.some((t) => t.active)) {
+      const ids = targets.map((t) => t.id);
+      await selectNextTab(session, tabs.filter((t) => !ids.includes(t.id)), windowId);
+    }
+    // 離脱の確認が出たタブは、答えるまで終わらない。ほかの処理を止めないよう、待たない。
+    // まとめて渡すと、先に閉じられていたタブがあったときに残りが閉じられないので、1 つずつ渡す。
+    for (const { id } of targets) chrome.tabs.remove(id).catch(() => {});
   },
 
   async setSuspendMinutes(_session, { minutes }) {

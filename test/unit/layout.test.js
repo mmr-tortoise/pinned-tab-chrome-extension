@@ -7,6 +7,7 @@ import {
   misplacedGroup,
   misplacedPins,
   misplacedUngrouped,
+  normalTabs,
   openedIndex,
   passDivider,
   pickNextTab,
@@ -158,4 +159,15 @@ test("区切りが末尾にあれば、先頭と末尾をつないで通り抜�
   assert.equal(passDivider([at(1), at(5), at(90)], 90, 5), 1);
   assert.equal(passDivider([at(1), at(5), at(90)], 90, 1), 5);
   assert.equal(passDivider([at(5), at(90)], 90, 5), 5);
+});
+
+test("まとめて閉じる通常タブに、ピン、固定タブ、区切りを含めない", () => {
+  const at = (windowId, ...tabs) => tabs.map((t) => ({ ...t, windowId }));
+  const current = { ...session({ 1: "p", 2: "a", 3: "u" }, { pinned: PINNED_AREA, g1: 10, ungrouped: UNGROUPED_AREA }), windowId: 1, dividerId: 5 };
+  const pinned = { pinned: true };
+  const ids = (tabs) => normalTabs(tabs, current).map((t) => t.id);
+  // 4 は、区切りより上に開かれたばかりで、まだ外へ出していないタブ。
+  assert.deepEqual(ids(at(1, tab(1, -1, pinned), tab(2, 10), tab(3), tab(4), tab(5), tab(6), tab(7, 20))), [6, 7]);
+  assert.deepEqual(ids(at(2, tab(8, -1, pinned), tab(9))), [9], "別のウィンドウの固定タブも残す");
+  assert.deepEqual(ids(at(1, tab(1, -1, pinned), tab(5))), []);
 });

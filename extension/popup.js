@@ -1,6 +1,7 @@
 // ポップアップ。状態の変更はすべて background.js に頼み、ここでは表示だけを行う。
 
 import { hasPins, isBuiltInGroup, isRegistrableUrl, loadConfig } from "./lib/config.js";
+import { normalTabs } from "./lib/layout.js";
 import { emptySession, loadSession, tabIdOfPin } from "./lib/session.js";
 import { isPlaceholder, isSuspended } from "./lib/tabs.js";
 
@@ -22,8 +23,12 @@ const message = document.getElementById("message");
 const undo = document.getElementById("undo");
 const registerTab = document.getElementById("register-tab");
 const suspendAll = document.getElementById("suspend-all");
+const closeNormal = document.getElementById("close-normal");
+const closeConfirm = document.getElementById("close-confirm");
+/** 通常タブを閉じる前の確認も、メニューの 1 つとして扱う。ほかのメニューを開けば消える。 */
+const CLOSE_NORMAL = "close-normal";
 
-/** 開いているメニューの対象（ピンか固定グループの ID）と、編集中か。 */
+/** 開いているメニューの対象（ピンか固定グループの ID、または CLOSE_NORMAL）と、編集中か。 */
 let menu = { id: null, editing: false };
 
 function el(tag, props = {}, ...children) {
@@ -84,6 +89,11 @@ async function render(opened = false) {
   registerTab.hidden = !activeTab || activeTab.pinned || Boolean(session.tabs[activeTab.id]) || !isRegistrableUrl(activeTab.url);
   registerTab.onclick = () => send("registerTab", { tabId: activeTab.id });
   suspendAll.hidden = !hasPins(config);
+  const { length } = normalTabs(tabs.filter((t) => t.windowId === windowId), session);
+  closeNormal.hidden = length === 0;
+  closeConfirm.hidden = length === 0 || menu.id !== CLOSE_NORMAL;
+  closeConfirm.querySelector("span").textContent = `${length} 件を閉じますか？`;
+  if (opened && !closeConfirm.hidden) document.getElementById("close-ok").focus();
   undo.hidden = !session.undo;
   if (session.undo) undo.querySelector("span").textContent = session.undo.message;
 }
@@ -184,6 +194,16 @@ function otherGroup(group) {
 }
 
 undo.querySelector("button").onclick = () => send("undo", { windowId });
+
+closeNormal.onclick = () => openMenu(CLOSE_NORMAL);
+document.getElementById("close-cancel").onclick = () => {
+  openMenu(null);
+  closeNormal.focus();
+};
+document.getElementById("close-ok").onclick = async () => {
+  const { error } = await send("closeNormalTabs", { windowId });
+  if (!error) message.textContent = "通常タブを閉じます。Chrome の「閉じたタブを開く」で、1 つずつ戻せます。";
+};
 
 document.getElementById("settings").onclick = async () => {
   await chrome.runtime.openOptionsPage();
