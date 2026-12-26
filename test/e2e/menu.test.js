@@ -76,3 +76,29 @@ test("右クリックメニューの操作で、ピンと固定グループを�
   await expectStrip("[仕事]g1 [開発]g2 [開発]n1 代n1 代n2 ─ [調べもの]m1 [調べもの]m2 n2", "新しい固定グループを作る");
   assert.deepEqual(await pinNames(), ["仕事: g1", "開発: 資料 n1", "グループなし: n1 n2"]);
 });
+
+test("Chrome の更新の後に起動しても、右クリックメニューを 1 度ずつ作り直す", { timeout: 30000 }, async (t) => {
+  const chrome = await launch();
+  t.after(() => chrome.close());
+  // Chrome の更新の後は、2 つのイベントが続けて届く。どちらが先でも、重ならないようにする。
+  for (const events of [
+    ["onStartup", "onInstalled"],
+    ["onInstalled", "onStartup"],
+  ]) {
+    const { failed, created } = await chrome.run(async (events) => {
+      const { contextMenus, runtime } = globalThis.chrome;
+      const failed = [];
+      const created = [];
+      const { create, update } = contextMenus;
+      contextMenus.create = (item) =>
+        create.call(contextMenus, item, () => (runtime.lastError ? failed.push(runtime.lastError.message) : created.push(item.id)));
+      contextMenus.update = (...args) => update.apply(contextMenus, args).catch((error) => failed.push(error.message));
+      for (const name of events) runtime[name].dispatch({ reason: "chrome_update" });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      Object.assign(contextMenus, { create, update });
+      return { failed, created };
+    }, events);
+    assert.deepEqual(failed, [], events.join(" → "));
+    assert.ok(created.includes("root") && created.includes("edit-pin"), "メニューが残る");
+  }
+});

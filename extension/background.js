@@ -256,15 +256,19 @@ chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === IDLE_ALARM) run(suspendIdlePins);
 });
 
-// 右クリックメニューの項目は Chrome が保存するので、拡張を入れたときと更新したときだけ作る。
-chrome.runtime.onInstalled.addListener(async () => {
-  await chrome.contextMenus.removeAll();
-  for (const item of menuItems()) chrome.contextMenus.create({ ...item, contexts: ["tab"] });
-});
-// Chrome の表示言語は、起動し直したときに変わる。
-chrome.runtime.onStartup.addListener(async () => {
-  for (const { id, title } of menuItems()) await chrome.contextMenus.update(id, { title });
-});
+let menuQueue = Promise.resolve();
+/**
+ * 右クリックメニューを作り直す。項目は Chrome が保存するが、表示言語は起動し直したときに変わる。
+ * Chrome の更新の後は、onInstalled と onStartup が続けて届く。重なると同じ項目を 2 度作るので、1 回ずつ行う。
+ */
+function buildMenu() {
+  menuQueue = menuQueue.then(async () => {
+    await chrome.contextMenus.removeAll();
+    for (const item of menuItems()) chrome.contextMenus.create({ ...item, contexts: ["tab"] });
+  });
+}
+chrome.runtime.onInstalled.addListener(buildMenu);
+chrome.runtime.onStartup.addListener(buildMenu);
 chrome.contextMenus.onClicked.addListener(({ menuItemId }, tab) => {
   if (tab) void perform(MENU.find(({ id }) => id === menuItemId).select, tab);
 });

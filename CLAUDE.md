@@ -43,6 +43,7 @@ Chrome 159 で実際に確認したもの。
 - `Cmd+Shift+T` でウィンドウごと復元されたタブは、`url` が空で `pendingUrl` に URL が入り、`openerTabId` も付く。1 つだけ復元したタブとは違う。
 - `action.openPopup()` は前面のウィンドウにしか開けず、`windows.update` で前面に出した直後は失敗する。開けるまで少し待って試す。
 - メニューの文の `&` は、記号とみなされて消える。Chrome が拡張の名前で作るサブメニューも同じなので、`&&` にした名前で自分で作る（`background.js` の `menuItems`）。
+- Chrome が更新された後の起動では、`onStartup` と `onInstalled`（`chrome_update`）が続けて届く。両方で同じものを作ったり直したりすると重なる（`background.js` の `buildMenu`）。
 - タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - `commands` の `suggested_key` に Chrome が使っているキーを書いても、何も言わずに無視される。割り当ては拡張から変えられず、利用者が `chrome://extensions/shortcuts` で変える。
 - `suggested_key` の `Ctrl` は、macOS では `Cmd` になる。macOS でも Ctrl にするには、`mac` に `MacCtrl` と書く。
