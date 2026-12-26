@@ -92,7 +92,7 @@ If an action marked "Yes" has no key, another extension was already using it. Se
 
 #### Switch between recently used tabs
 
-Hold `Ctrl` and press `Q` to see a list of your loaded tabs, most recently used first. Press `Q` again to move down, and release `Ctrl` to switch. Press it once quickly to go back to the tab you used last, or press `Esc` to cancel. Suspended pins are not in the list.
+Hold `Ctrl` and press `Q` to see your loaded tabs side by side as icons with names, most recently used first. Press `Q` again to move to the next one, and release `Ctrl` to switch. Press it once quickly to go back to the tab you used last, or press `Esc` to cancel. Suspended pins are not in the list.
 
 - **To use `Ctrl+Tab` as in Arc and Dia,** follow the steps under "Use Ctrl+Tab to switch between recent tabs" in "Settings". You only do this once. It's needed because Chrome's shortcut page doesn't accept this key. Chrome doesn't document this method, so it may stop working someday.
 - **On some pages it switches without showing the list,** such as `chrome://` pages, the Chrome Web Store, and while you're typing in the address bar. Keep holding `Ctrl` and press the key again within a second. The list then appears on the page you moved to, and you can keep choosing from there.

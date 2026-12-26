@@ -75,7 +75,6 @@ export function showSwitcher(items, index, step, iconsUrl) {
   // アドレス欄などを操作していると、キーを離したことがページに届かない。
   if (!document.hasFocus()) return false;
 
-  const ROW = 38;
   const focused = /** @type {HTMLElement | null} */ (document.activeElement);
   const host = document.createElement("div");
   host.style.cssText = "all: initial; display: block; position: fixed; inset: 0; width: auto; height: auto; z-index: 2147483647;";
@@ -85,33 +84,48 @@ export function showSwitcher(items, index, step, iconsUrl) {
   const root = host.attachShadow({ mode: "closed" });
   const style = new CSSStyleSheet();
   style.replaceSync(`
-    ul {
+    #panel {
       position: absolute; top: 50%; left: 50%; translate: -50% -50%;
-      box-sizing: border-box; width: min(460px, 90vw); max-height: 70vh; margin: 0; padding: 8px;
-      overflow: hidden auto; scrollbar-width: none; list-style: none; outline: none; user-select: none;
-      color-scheme: light dark; color: light-dark(#1f1f1f, #e8e8e8); background: light-dark(#fff, #2a2a2a);
-      border-radius: 14px; box-shadow: 0 12px 48px #0006, 0 0 0 1px #8884;
-      font: 14px/20px system-ui, sans-serif;
+      box-sizing: border-box; width: min(${items.length * 120 + 32}px, 92vw); max-height: 84vh; padding: 16px;
+      overflow: hidden auto; scrollbar-width: none; user-select: none;
+      color-scheme: light dark; color: light-dark(#1d1d1f, #f5f5f7);
+      background: light-dark(#f2f2f4c7, #262628db); backdrop-filter: blur(40px) saturate(1.8);
+      border-radius: 28px; box-shadow: 0 16px 56px #0006, 0 0 0 .5px #0005, inset 0 0 0 1px light-dark(#fff8, #fff2);
+      font: 12px/16px system-ui, sans-serif;
+    }
+    #grid { position: relative; }
+    /* 並べ方と寸法は、switcher-icons.css と揃える。 */
+    ul {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); grid-auto-rows: 112px;
+      margin: 0; padding: 0; list-style: none; outline: none;
     }
     li {
-      box-sizing: border-box; height: ${ROW}px; padding: 9px 14px 9px 42px; border-radius: 8px;
+      position: relative; box-sizing: border-box; padding: 90px 6px 0; text-align: center; opacity: .8;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
     }
-    li[aria-selected="true"] { color: #fff; background: #1a73e8; }
-    iframe {
-      position: absolute; top: 8px; left: 22px; width: 16px; height: ${items.length * ROW}px;
-      border: 0; pointer-events: none; visibility: hidden;
-    }`);
+    li::before {
+      content: attr(data-initial); position: absolute; top: 12px; left: calc(50% - 32px); width: 64px; height: 64px;
+      border-radius: 15px; background: light-dark(#fff, #fff3); font: 600 28px/64px system-ui, sans-serif;
+      animation: initial 0s .5s backwards;
+    }
+    @keyframes initial { from { color: transparent; } }
+    li[aria-selected="true"] { opacity: 1; font-weight: 600; }
+    li[aria-selected="true"]::before { box-shadow: 0 0 0 8px light-dark(#0003, #fff6); }
+    iframe { position: absolute; z-index: 1; width: 100%; height: 100%; border: 0; pointer-events: none; }
+    iframe:not(.ready) { visibility: hidden; }
+    .ready + ul li::before { content: ""; }`);
   root.adoptedStyleSheets = [style];
 
   const list = document.createElement("ul");
   list.role = "listbox";
+  list.ariaOrientation = "horizontal";
   list.tabIndex = -1;
   const rows = items.map((item, i) => {
     const row = document.createElement("li");
     row.role = "option";
     row.id = `tab-${i}`;
     row.textContent = item.title;
+    row.dataset.initial = [...item.title][0] ?? "";
     row.onpointerup = () => {
       index = i;
       finish(true);
@@ -119,15 +133,21 @@ export function showSwitcher(items, index, step, iconsUrl) {
     return row;
   });
   // アイコンの URL からも開いているサイトが分かるので、ページから読めない拡張の枠の中に描く。
-  // 枠を読み込めないページもある。描けたと知らせが来るまで隠しておき、来なければ題名だけにする。
+  // 枠を読み込めないページもある。描けたと知らせが来るまで隠しておき、来なければ題名の頭文字を出す。
   const frame = document.createElement("iframe");
   frame.src = iconsUrl;
   const onIcons = ({ type }) => {
-    if (type === "switcherIconsReady") frame.style.visibility = "visible";
+    if (type === "switcherIconsReady") frame.className = "ready";
   };
   chrome.runtime.onMessage.addListener(onIcons);
-  list.append(...rows, frame);
-  root.append(list);
+  list.append(...rows);
+  const grid = document.createElement("div");
+  grid.id = "grid";
+  grid.append(frame, list);
+  const panel = document.createElement("div");
+  panel.id = "panel";
+  panel.append(grid);
+  root.append(panel);
 
   const show = () => {
     rows.forEach((row, i) => (row.ariaSelected = String(i === index)));
@@ -137,6 +157,11 @@ export function showSwitcher(items, index, step, iconsUrl) {
   const move = (by) => {
     index = (index + by + items.length) % items.length;
     show();
+  };
+  /** 1 行に収まらず折り返しているときに、上下の行へ移る。 */
+  const moveRow = (by) => {
+    const columns = rows.filter((row) => row.offsetTop === 0).length;
+    if (rows[index + by * columns]) move(by * columns);
   };
 
   const listeners = new AbortController();
@@ -177,8 +202,10 @@ export function showSwitcher(items, index, step, iconsUrl) {
     onKey((event) => {
       if (event.key === "Escape") finish(false);
       else if (event.key === "Enter") finish(true);
-      else if (event.key === "ArrowDown") move(1);
-      else if (event.key === "ArrowUp") move(-1);
+      else if (event.key === "ArrowRight") move(1);
+      else if (event.key === "ArrowLeft") move(-1);
+      else if (event.key === "ArrowDown") moveRow(1);
+      else if (event.key === "ArrowUp") moveRow(-1);
       // 修飾キーを押し直しただけなら、まだ選んでいる途中。
       else if (!(event.key in MODIFIERS)) settle(event);
     }),

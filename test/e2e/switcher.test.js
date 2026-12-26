@@ -81,6 +81,12 @@ test("起動中のタブを最近使った順に選び、キーを離すと切�
   await chrome.sendKey(urlOf("c"), "keyUp", "Control");
   await expectActive("pin2", "逆順は、いちばん前に使ったものから。休止中のピンは並ばない");
 
+  await visit("pin2", "b", "a", "c");
+  await pressAndWait("c");
+  for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown"]) await chrome.sendKey(urlOf("c"), "keyDown", key, CTRL);
+  await chrome.sendKey(urlOf("c"), "keyUp", "Control");
+  await expectActive("b", "左右の矢印で選べる。1 行しか無ければ、上下では動かない");
+
   await visit("c");
   await pressAndWait("c");
   await chrome.sendKey(urlOf("c"), "keyDown", "Escape", CTRL);
