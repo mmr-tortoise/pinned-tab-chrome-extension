@@ -83,7 +83,7 @@ If you select several tabs before you right-click, "Add to pins / Remove from pi
 
 ### Keyboard shortcuts
 
-These actions can have a shortcut. Except for switching between recent tabs, the suggested keys are the ones Arc and Dia use.
+These actions can have a shortcut. Except for switching between recent tabs, the suggested keys are the ones Arc uses.
 
 | Action | Suggested key | Set by default |
 |---|---|---|

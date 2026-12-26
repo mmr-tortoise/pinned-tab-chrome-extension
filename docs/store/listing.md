@@ -49,7 +49,7 @@ When Chrome starts, pinned tabs don't load. Only the ones you select do.
 • It's still the Chrome you know
 Works with tab groups, Chrome's own pinned tabs, and tabs outside groups, in vertical or horizontal tabs.
 • Keyboard shortcuts
-Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. Hold Ctrl and press Q to switch between your loaded tabs, most recently used first. You can also set keys to pin a tab and to copy its URL.
+Set up the shortcuts you know from Arc and Dia. Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. Hold Ctrl and press Q to switch between your loaded tabs, most recently used first (you can change it to Ctrl+Tab). You can also set keys to pin a tab and to copy its URL.
 • Take your setup with you
 Export your pins and settings to a JSON file and import it on another computer.
 
@@ -78,46 +78,44 @@ The source code is on GitHub under the MIT License.
 ### 説明（日本語）
 
 ```text
-Arc や Dia のような固定タブを、Chrome で使えるようにする拡張機能です。
-
-よく使うサイトを、一時的なタブとは別に、いつも同じ場所に置いておけます。ブックマークのようになくならず、タブのようにそのまま作業を続けられる。ブックマークとタブのいいとこ取りをした、ブラウザの「特等席」です。
+よく使うサイトを、一時的なタブとは別に、いつも同じ場所に置いておける Chrome 拡張機能です。
+ブックマークのようになくならず、タブのようにすぐ作業を再開できる。そんな使い勝手を Chrome に加えます。
 
 ■ できること
-• 閉じてもなくならない
-Cmd+W や Ctrl+W で閉じても、タブは同じ場所に残ります。もう一度選べば、登録したページにすぐ戻れます。
-• 一時的なタブと混ざらない
+- 閉じても消えない
+Cmd+W や Ctrl+W で閉じても、タブは同じ場所に残ります。もう一度クリックすれば、登録したページがすぐ開きます。
+- 一時的なタブと混ざらない
 固定したタブは区切り線の上にまとまり、調べものなどで開いたタブはその下に並びます。作業が終わったら、下のタブだけをまとめて閉じられます。
-• たくさん置いても重くならない
-30 分使わなかったタブは自動で休止し、メモリを空けます。時間は変更でき、オフにもできます。
-• 起動が軽い
-Chrome を起動した直後は、固定したタブを読み込みません。選んだタブだけを開きます。
-• いつもの Chrome のまま使える
-タブグループ、Chrome 標準の固定タブ、グループに入れないタブのどれにも対応しています。タブの並びは縦でも横でも使えます。
-• キーボードで操作できる
-Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。Ctrl を押したまま Q を押すと、起動中のタブを最近使った順に切り替えられます。タブを固定する操作と URL のコピーにもキーを割り当てられます。
-• 設定を持ち運べる
-登録したタブと設定を JSON ファイルに書き出し、別のパソコンで読み込めます。
+- たくさん置いても重くならない
+30分使わなかったタブは自動で休止し、メモリを解放します。休止までの時間は変更でき、オフにすることも可能です。
+- 起動が軽い
+Chrome を起動した直後は、固定したタブを自動では読み込みません。選んだタブだけを読み込むため軽快です。
+- いつもの Chrome のまま使える
+タブグループ、Chrome 標準の固定タブ、通常のタブのいずれにも対応しています。縦タブ・横タブのどちらのレイアウトでも使えます。
+- キーボード操作に対応
+ArcやDiaで利用できていたショートカットキーを設定可能です。Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。Ctrl を押しながら Q を押すと、起動中のタブを最近使った順に切り替えられます(Ctrl + Tabに変更も可能)。タブの固定や URL コピーへのショートカット割り当ても可能です。
+- 設定を持ち運べる
+登録したタブと設定を JSON ファイルに書き出せるため、別のパソコンへの移行も簡単です。
 
 ■ 使い方
-1. タブを右クリックして「Pinned Tabs & Groups」を選びます。
+1. タブを右クリックして「Pinned Tabs & Groups」を開きます。
 2. 「ピンにする / 登録を外す」または「新しい固定グループに入れる…」を選びます。
 3. ツールバーのアイコンをクリックすると、登録したタブの一覧が開きます。
 
 ■ プライバシー
-拡張機能が外部と通信することはありません。登録したタブと設定は、お使いの Chrome の中だけに保存されます。ページの内容を読み取ることもありません。
+外部との通信は一切行いません。登録したタブや設定は、お使いの Chrome 内にのみ保存されます。また、ページの内容を読み取ることもありません。
 
-■ 削除する前に
-先に「設定」でエクスポートし、「代替ページをすべて元のページに戻す」を押してください。そのまま削除すると、休止中のタブは閉じられるか、開けなくなります。
+■ アンインストールする前に
+先に「設定」からデータをエクスポートし、「代替ページをすべて元のページに戻す」を実行してください。そのまま削除すると、休止中のタブが閉じられたり、開けなくなったりすることがあります。
 
 ■ ご利用にあたって
-• プロファイルの切り替えには、まだ対応していません。登録したタブは、Chrome のプロファイルごとに別々です。
-• 固定したタブを置けるウィンドウは 1 つです。
-• Chrome 標準の固定タブは、閉じるときに Chrome の確認が出るため、ショートカットを 2 回押す必要があります。
-• シークレットウィンドウでは使えません。
+- プロファイル間での同期・切り替えにはまだ対応しておらず、登録したタブはプロファイルごとに独立して管理されます。
+- 固定したタブを置けるウィンドウは1つだけです。
+- Chrome 標準の固定タブは、閉じる際に確認ダイアログが表示されるため、ショートカットを2回押す必要があります。
+- シークレットウィンドウでは利用できません。
 
-個人が開発している拡張機能です。Arc と Dia に着想を得ていますが、開発元の The Browser Company とは関係ありません。
-
-ソースコードは GitHub で公開しています（MIT ライセンス）。
+※本拡張機能は個人開発によるものです。Arc および Dia に着想を得ていますが、開発元の The Browser Company とは無関係です。
+※ソースコードは GitHub で公開しています（MIT ライセンス）。
 ```
 
 ## プライバシーへの取り組み
