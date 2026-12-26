@@ -49,7 +49,7 @@ When Chrome starts, pinned tabs don't load. Only the ones you select do.
 • It's still the Chrome you know
 Works with tab groups, Chrome's own pinned tabs, and tabs outside groups, in vertical or horizontal tabs.
 • Keyboard shortcuts
-Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. You can also set keys to pin a tab, to copy its URL, and to switch between your loaded tabs, most recently used first.
+Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. Hold Option or Alt and press Q to switch between your loaded tabs, most recently used first. You can also set keys to pin a tab and to copy its URL.
 • Take your setup with you
 Export your pins and settings to a JSON file and import it on another computer.
 
@@ -94,7 +94,7 @@ Chrome を起動した直後は、固定したタブを読み込みません。�
 • いつもの Chrome のまま使える
 タブグループ、Chrome 標準の固定タブ、グループに入れないタブのどれにも対応しています。タブの並びは縦でも横でも使えます。
 • キーボードで操作できる
-Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。タブを固定する操作、URL のコピー、最近使った順のタブの切り替えにもキーを割り当てられます。
+Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。Option や Alt を押したまま Q を押すと、起動中のタブを最近使った順に切り替えられます。タブを固定する操作と URL のコピーにもキーを割り当てられます。
 • 設定を持ち運べる
 登録したタブと設定を JSON ファイルに書き出し、別のパソコンで読み込めます。
 

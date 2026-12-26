@@ -15,8 +15,8 @@
     "close-normal-tabs": { "description": "__MSG_closeNormal__", "suggested_key": { "default": "Ctrl+Shift+K" } },
     "toggle-pins": { "description": "__MSG_menuTogglePins__" },
     "copy-url": { "description": "__MSG_copyUrl__" },
-    "switch-recent": { "description": "__MSG_switchRecent__" },
-    "switch-recent-back": { "description": "__MSG_switchRecentBack__" }
+    "switch-recent": { "description": "__MSG_switchRecent__", "suggested_key": { "default": "Alt+Q" } },
+    "switch-recent-back": { "description": "__MSG_switchRecentBack__", "suggested_key": { "default": "Alt+Shift+Q" } }
   },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "web_accessible_resources": [{ "resources": ["switcher-icons.html"], "matches": ["<all_urls>"], "use_dynamic_url": true }],

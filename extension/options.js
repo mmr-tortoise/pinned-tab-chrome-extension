@@ -2,6 +2,7 @@
 
 import { findPin, isSuspendMinutes, loadConfig } from "./lib/config.js";
 import { groupName, localizePage, msg, plural } from "./lib/i18n.js";
+import { showSwitcher } from "./lib/switcher.js";
 import { isPlaceholder, pinIdOfPlaceholder } from "./lib/tabs.js";
 import { addToConfig, comparePins, exportConfig, parseImport, replaceConfig } from "./lib/transfer.js";
 
@@ -45,8 +46,8 @@ const RECOMMENDED_KEYS = {
   "close-normal-tabs": ["⇧⌘K", "Ctrl+Shift+K"],
   "toggle-pins": ["⌘D", "Ctrl+D"],
   "copy-url": ["⇧⌘C", "Ctrl+Shift+C"],
-  "switch-recent": ["⌃⇥", "Ctrl+Tab"],
-  "switch-recent-back": ["⌃⇧⇥", "Ctrl+Shift+Tab"],
+  "switch-recent": ["⌥Q", "Alt+Q"],
+  "switch-recent-back": ["⌥⇧Q", "Alt+Shift+Q"],
 };
 
 /** Chrome の割り当て画面では入力できない Ctrl+Tab を、拡張機能の管理画面のコンソールで割り当てるコマンド。 */
@@ -81,6 +82,11 @@ $("copy-command").onclick = async () => {
 // Chrome の画面で変えて戻ってきたら、新しい割り当てを出す。
 window.addEventListener("focus", () => void showShortcuts());
 document.addEventListener("visibilitychange", () => void showShortcuts());
+
+// 切り替え一覧は、ほかのページには差し込まれるが、このページには差し込めない。頼まれたら自分で出す。
+chrome.runtime.onMessage.addListener(({ type, args }, _sender, sendResponse) => {
+  if (type === "showSwitcher") sendResponse(showSwitcher(.../** @type {Parameters<typeof showSwitcher>} */ (args)));
+});
 
 // --- エクスポート ---
 

@@ -13,7 +13,7 @@ test("起動中のタブを最近使った順に選び、キーを離すと切�
     site.close();
   });
   await openFixedGroup(chrome, "仕事", [`${site.origin}/pin1`, `${site.origin}/pin2`]);
-  const urlOf = (path) => (path.startsWith("chrome:") ? path : `${site.origin}/${path}`);
+  const urlOf = (path) => (path.startsWith("chrome") ? path : `${site.origin}/${path}`);
   const active = async () => (await listTabs(chrome)).find((tab) => tab.active).url;
   const expectActive = async (path, what) => {
     await until(async () => (await active()) === urlOf(path), what).catch(() => {});
@@ -86,6 +86,24 @@ test("起動中のタブを最近使った順に選び、キーを離すと切�
   await chrome.sendKey(urlOf("c"), "keyDown", "Escape", CTRL);
   await until(async () => !(await overlay("c")), "Esc で一覧を閉じる");
   await expectActive("c", "Esc では切り替えない");
+
+  const options = await chrome.run(async () => {
+    const url = globalThis.chrome.runtime.getURL("options.html");
+    await globalThis.chrome.tabs.create({ url });
+    return url;
+  });
+  await until(() => chrome.runInPage(options, () => document.readyState === "complete" && document.hasFocus()), "設定ページ");
+  await chrome.runInPage(options, () => {
+    globalThis.chrome.runtime.onMessage.addListener(({ type }) => {
+      if (type === "switcherIconsReady") document.documentElement.dataset.icons = "ready";
+    });
+  });
+  await visit("c", options);
+  await pressAndWait(options);
+  await expectActive(options, "設定ページにも一覧を出し、離すまでは切り替えない");
+  await until(() => chrome.runInPage(options, () => document.documentElement.dataset.icons), "設定ページの中で、アイコンを描き終える", 5000);
+  await chrome.sendKey(options, "keyUp", "Control");
+  await expectActive("c", "設定ページでも、離すと切り替わる");
 
   await chrome.run(() => globalThis.chrome.tabs.create({ url: "chrome://version/" }).then(() => {}));
   await until(async () => (await active()) === "chrome://version/", "chrome:// のページ");

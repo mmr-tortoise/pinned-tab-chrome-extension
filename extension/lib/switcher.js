@@ -45,14 +45,16 @@ async function press(windowId, step, pressedAt) {
   const index = ((chain?.index ?? 0) + step + items.length) % items.length;
 
   icons = { tabId: active.id, urls: items.map(({ id }) => tabs.find((tab) => tab.id === id)?.url ?? "") };
-  const shown = chrome.scripting
-    .executeScript({
-      target: { tabId: active.id },
-      injectImmediately: true,
-      func: showSwitcher,
-      args: [items, index, step, chrome.runtime.getURL("switcher-icons.html")],
-    })
-    .then(([{ result }]) => result)
+  /** @type {Parameters<typeof showSwitcher>} */
+  const args = [items, index, step, chrome.runtime.getURL("switcher-icons.html")];
+  const shown = (
+    active.url.startsWith(chrome.runtime.getURL("options.html"))
+      ? // 拡張のページには、拡張自身からも差し込めない。設定ページには、自分で出してもらう。
+        chrome.tabs.sendMessage(active.id, { type: "showSwitcher", args })
+      : chrome.scripting
+          .executeScript({ target: { tabId: active.id }, injectImmediately: true, func: showSwitcher, args })
+          .then(([{ result }]) => result)
+  )
     // chrome:// やウェブストアのページには、一覧を出せない。
     .catch(() => false);
   if (await Promise.race([shown, new Promise((resolve) => setTimeout(() => resolve(false), WAIT_MS))])) return;
@@ -61,10 +63,10 @@ async function press(windowId, step, pressedAt) {
 }
 
 /**
- * ページの中で動く。外の変数は使えない。一覧を出しているときに呼ばれたら、選択だけを進める。
+ * ページの中で動く（設定ページだけは、options.js が呼ぶ）。外の変数は使えない。一覧を出しているときに呼ばれたら、選択だけを進める。
  * 一覧を出せたか、進められたら true。
  */
-function showSwitcher(items, index, step, iconsUrl) {
+export function showSwitcher(items, index, step, iconsUrl) {
   const world = /** @type {any} */ (globalThis);
   if (world.pinnedTabsSwitcher) {
     world.pinnedTabsSwitcher.move(step);

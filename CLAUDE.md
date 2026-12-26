@@ -46,6 +46,7 @@ Chrome 159 で実際に確認したもの。
 - タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - `commands` の `suggested_key` に Chrome が使っているキーを書いても、何も言わずに無視される。割り当ては拡張から変えられず、利用者が `chrome://extensions/shortcuts` で変える。
 - `Ctrl+Tab` は Chrome の割り当て画面では入力できない。拡張機能の管理画面で `developerPrivate.updateExtensionCommand` を呼ぶと割り当てられる。
+- `scripting.executeScript` は、拡張自身のページ（設定ページなど）には使えない。そのページに頼んで、自分で実行させる。
 - `activeTab` は、本物のキーやメニューの操作でだけもらえる。テストで `onCommand` を起こしてももらえないので、E2E では `launch` の `hosts` で代わりの権限を足す。
 - ポップアップは出るまで約 0.3 秒かかり、macOS ではキーを離したことを受け取れない。押している間だけ出す画面には使えない（Linux では動くので、気づきにくい）。
 - ページで `pointerdown` を打ち消すと、その後の `mousedown` と `mouseup` は届かない。

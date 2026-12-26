@@ -72,14 +72,14 @@ test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, 
     while (table.rows.length < 6) await new Promise((resolve) => setTimeout(resolve, 20));
     return [...table.rows].slice(1).map((row) => [...row.cells].map((cell) => cell.textContent));
   });
-  const [closeNormal, ...others] = rows;
-  // おすすめのキーは、Chrome の書き方に揃える。最初から割り当てられるのは、Chrome が使っていないキーだけ。
-  assert.deepEqual(closeNormal, [chrome.msg("closeNormal"), closeNormal[2], closeNormal[2]]);
-  assert.deepEqual(others.map(([action, , current]) => [action, current]), [
-    [chrome.msg("menuTogglePins"), chrome.msg("shortcutNone")],
-    [chrome.msg("copyUrl"), chrome.msg("shortcutNone")],
-    [chrome.msg("switchRecent"), chrome.msg("shortcutNone")],
-    [chrome.msg("switchRecentBack"), chrome.msg("shortcutNone")],
+  const none = chrome.msg("shortcutNone");
+  // 最初から割り当てられるのは、Chrome が使っていないキーだけ。おすすめのキーは、Chrome の書き方に揃える。
+  assert.deepEqual(rows.map(([action, recommended, current]) => [action, current === none ? none : current === recommended]), [
+    [chrome.msg("closeNormal"), true],
+    [chrome.msg("menuTogglePins"), none],
+    [chrome.msg("copyUrl"), none],
+    [chrome.msg("switchRecent"), true],
+    [chrome.msg("switchRecentBack"), true],
   ]);
   const names = await chrome.run(async () => (await globalThis.chrome.commands.getAll()).map(({ name }) => name).filter((name) => !name.startsWith("_")));
   assert.equal(names.length, rows.length, "すべてのショートカットを載せる");
@@ -91,6 +91,9 @@ test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, 
     const commands = await chrome.run(() => globalThis.chrome.commands.getAll());
     return commands.filter(({ name }) => name.startsWith("switch-")).map(({ shortcut }) => shortcut);
   };
-  await until(async () => (await assigned()).every(Boolean), "Ctrl+Tab の割り当て");
-  assert.equal(new Set(await assigned()).size, 2, "載せたコマンドで、2 つのキーを割り当てられる");
+  // Tab は、macOS では ⇥、ほかの OS では Tab と書かれる。
+  const isTab = (shortcut) => /⇥|Tab/.test(shortcut);
+  await until(async () => (await assigned()).every(isTab), "Ctrl+Tab の割り当て").catch(() => {});
+  const keys = await assigned();
+  assert.ok(keys.every(isTab) && new Set(keys).size === 2, `載せたコマンドで、2 つのキーを Ctrl+Tab に変えられる: ${keys}`);
 });
