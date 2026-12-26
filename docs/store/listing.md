@@ -18,9 +18,9 @@
 | カテゴリ | ワークフローとプランニング（Workflow & Planning） |
 | ショップアイコン（128×128） | `extension/icons/128.png` |
 | ローカライズ版アセット > 動画 | 無し（任意） |
-| ローカライズ版アセット > スクリーンショット（1280×800） | 日本語に `screenshots/ja-*.png` の 4 枚。英語は空のままにする |
+| ローカライズ版アセット > スクリーンショット（1280×800） | 日本語に `screenshots/ja-*.png` の 5 枚。英語は空のままにする |
 | 全言語向けアセット > 動画 | 無し（任意） |
-| 全言語向けアセット > スクリーンショット（1280×800） | `screenshots/en-*.png` の 4 枚 |
+| 全言語向けアセット > スクリーンショット（1280×800） | `screenshots/en-*.png` の 5 枚 |
 | プロモーション タイル（小）（440×280） | `promo-small.png`。元の絵は `promo-small.svg` |
 | マーキー プロモーション タイル（1400×560） | 無し（任意） |
 | 追加フィールド > 公式 URL | 無し。Google Search Console で所有を確認したサイトだけを選べる。GitHub のページは選べない |
@@ -49,7 +49,7 @@ When Chrome starts, pinned tabs don't load. Only the ones you select do.
 • It's still the Chrome you know
 Works with tab groups, Chrome's own pinned tabs, and tabs outside groups, in vertical or horizontal tabs.
 • Keyboard shortcuts
-Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. You can also set keys to pin a tab and to copy its URL.
+Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. Hold Ctrl and press Q to switch between your loaded tabs, most recently used first. You can also set keys to pin a tab and to copy its URL.
 • Take your setup with you
 Export your pins and settings to a JSON file and import it on another computer.
 
@@ -94,7 +94,7 @@ Chrome を起動した直後は、固定したタブを読み込みません。�
 • いつもの Chrome のまま使える
 タブグループ、Chrome 標準の固定タブ、グループに入れないタブのどれにも対応しています。タブの並びは縦でも横でも使えます。
 • キーボードで操作できる
-Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。タブを固定する操作と、URL のコピーにもキーを割り当てられます。
+Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。Ctrl を押したまま Q を押すと、起動中のタブを最近使った順に切り替えられます。タブを固定する操作と URL のコピーにもキーを割り当てられます。
 • 設定を持ち運べる
 登録したタブと設定を JSON ファイルに書き出し、別のパソコンで読み込めます。
 
@@ -140,6 +140,8 @@ Keep the tabs a user chooses in place as pins: a pin stays in the tab strip when
 | `alarms` | `Checks once a minute for pins that have not been used for the time the user set, so that they can be suspended.` |
 | `favicon` | `Shows each site's icon on the tab of a suspended pin, using Chrome's local favicon cache, so that no request is sent to the site.` |
 | `contextMenus` | `Adds items to the right-click menu of tabs to pin or unpin a tab or group and to edit a pin.` |
+| `activeTab` | `When the user presses the shortcut to switch between recently used tabs, gives access to the current page only, so that the list of tabs can be shown on top of it. The page's contents are not read.` |
+| `scripting` | `Shows the list of recently used tabs on top of the current page while the user holds the shortcut. The script is part of the package. It only draws the list and handles the keys and clicks used to choose a tab.` |
 
 **リモートコード:** 使用していない（No, I am not using remote code）
 

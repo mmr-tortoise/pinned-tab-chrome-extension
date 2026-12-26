@@ -77,17 +77,28 @@ If you select several tabs before you right-click, "Add to pins / Remove from pi
 
 ### Keyboard shortcuts
 
-These actions can have a shortcut. The suggested keys are the ones Arc uses.
+These actions can have a shortcut. Except for switching between recent tabs, the suggested keys are the ones Arc and Dia use.
 
 | Action | Suggested key | Set by default |
 |---|---|---|
 | Close all regular tabs | `Cmd+Shift+K` | Yes. It asks before it closes them, and `Enter` confirms |
 | Add to pins / Remove from pins | `Cmd+D` | No. Chrome uses it for bookmarks |
 | Copy the URL of this tab | `Cmd+Shift+C` | No. Chrome uses it to inspect elements |
+| Switch to a recently used tab | `Ctrl+Q`, or `Ctrl+Shift+Q` to go backward | Yes. You can change it to `Ctrl+Tab`. See below |
 
 To set or change a key, open "Settings" in the popup and click "Open Chrome's shortcut page". Keys you set there take priority over Chrome's own.
 
-If "Close all regular tabs" has no key, another extension was already using it. Set one on the same page.
+If an action marked "Yes" has no key, another extension was already using it. Set one on the same page.
+
+#### Switch between recently used tabs
+
+Hold `Ctrl` and press `Q` to see your loaded tabs side by side as icons with names, most recently used first. Press `Q` again to move to the next one, and release `Ctrl` to switch. Press it once quickly to go back to the tab you used last, or press `Esc` to cancel. Suspended pins are not in the list.
+
+- **To use `Ctrl+Tab` as in Arc and Dia,** follow the steps under "Use Ctrl+Tab to switch between recent tabs" in "Settings". You only do this once. It's needed because Chrome's shortcut page doesn't accept this key. Chrome doesn't document this method, so it may stop working someday.
+- **On some pages it switches without showing the list,** such as `chrome://` pages, the Chrome Web Store, and while you're typing in the address bar. Keep holding `Ctrl` and press the key again within a second. The list then appears on the page you moved to, and you can keep choosing from there.
+- **On a few sites with strict security settings,** the list shows titles without icons.
+- **On macOS, the key is still `Ctrl`, not `Cmd`.** `Cmd+Q` quits Chrome.
+- **On Windows,** pressing `Esc` while you hold `Ctrl` opens the Start menu. Click outside the list to cancel instead.
 
 ### Undo
 
@@ -124,7 +135,7 @@ If you skip step 2, the tabs of suspended pins will close or stop opening.
 
 ## Privacy
 
-The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit. See the [privacy policy](PRIVACY.md) for details.
+The extension's own security policy (CSP) blocks all network access from the extension. Your pins and settings are stored only in the Chrome you use. The extension doesn't read the contents of the pages you visit. It touches a page only to show the list of recently used tabs when you press the shortcut. See the [privacy policy](PRIVACY.md) for details.
 
 | Permission | Used to |
 |---|---|
@@ -134,6 +145,7 @@ The extension's own security policy (CSP) blocks all network access from the ext
 | `alarms` | Look for unused pins once a minute |
 | `favicon` | Show site icons on suspended pins |
 | `contextMenus` | Add items to the right-click menu of tabs |
+| `activeTab`, `scripting` | Show the list of recently used tabs on the current page when you press the shortcut |
 
 ## Development
 

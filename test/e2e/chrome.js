@@ -2,7 +2,7 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -108,8 +108,19 @@ class DevTools {
   }
 }
 
-/** 拡張を読み込んだ Chrome を起動する。profile を渡すと、quit() した Chrome の続きから始める。 */
-export async function launch({ headless = true, args = [], urls = ["about:blank"], profile } = {}) {
+/** hosts のサイトを操作できる権限を足した、拡張の写しを作る。 */
+function copyWithHosts(dir, hosts) {
+  cpSync(join(ROOT, "extension"), dir, { recursive: true });
+  const file = join(dir, "manifest.json");
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), host_permissions: hosts }));
+  return dir;
+}
+
+/**
+ * 拡張を読み込んだ Chrome を起動する。profile を渡すと、quit() した Chrome の続きから始める。
+ * hosts は、画面なしでは本物のキーを押せず、キーを押したときだけもらえる権限（activeTab）が無いときの代わり。
+ */
+export async function launch({ headless = true, args = [], urls = ["about:blank"], profile, hosts } = {}) {
   const [binary] = globSync(BINARY, { cwd: CHROME_DIR });
   if (!binary) throw new Error("Chrome for Testing がありません。npm run e2e:install を実行してください");
 
@@ -122,7 +133,7 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
       // 画面を出さなくても音は鳴る。テストで利用者を驚かせないよう、必ず消音にする。
       ...(headless ? ["--headless=new", "--mute-audio"] : []),
       `--user-data-dir=${profile}`,
-      `--load-extension=${join(ROOT, "extension")}`,
+      `--load-extension=${hosts ? copyWithHosts(join(profile, "extension-with-hosts"), hosts) : join(ROOT, "extension")}`,
       "--disable-features=DisableLoadExtensionCommandLineSwitch",
       "--remote-debugging-port=0",
       "--no-first-run",
@@ -224,6 +235,11 @@ export async function launch({ headless = true, args = [], urls = ["about:blank"
     async runInPage(url, fn, ...params) {
       const page = await attach((t) => t.type === "page" && t.url === url, `${url} の表示`);
       return evaluate(page.sessionId, fn, params);
+    },
+    /** 表示中のページで、キーを押すか離す。Chrome のショートカットには届かない。modifiers は Alt が 1、Ctrl が 2、Meta が 4、Shift が 8 の和。 */
+    async sendKey(url, type, key, modifiers = 0) {
+      const page = await attach((t) => t.type === "page" && t.url === url, `${url} の表示`);
+      await devtools.send("Input.dispatchKeyEvent", { type, key, modifiers }, page.sessionId);
     },
     /** 拡張のページ（popup.html か options.html）を開いて、その中で関数を実行する。 */
     async runInExtensionPage(name, fn, ...params) {

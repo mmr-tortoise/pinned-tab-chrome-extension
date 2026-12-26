@@ -56,6 +56,7 @@ import {
   suspendPlaceholders,
   updateGroup,
 } from "./lib/tabs.js";
+import { iconUrls, switchRecent, switchTo } from "./lib/switcher.js";
 import { addToConfig, comparePins, parseImport, replaceConfig } from "./lib/transfer.js";
 
 // ドラッグや一括操作では、続けてイベントが届く。落ち着いてから 1 回だけ取り込む。
@@ -248,7 +249,13 @@ chrome.runtime.onStartup.addListener(async () => {
 chrome.contextMenus.onClicked.addListener(({ menuItemId }, tab) => {
   if (tab) void perform(MENU.find(({ id }) => id === menuItemId).select, tab);
 });
+/** 切り替え一覧で進む数。構成も状態も変えず、すぐに応えたいので、run の順番を待たない。 */
+const SWITCH_STEPS = { "switch-recent": 1, "switch-recent-back": -1 };
 chrome.commands.onCommand.addListener(async (name, tab) => {
+  if (name in SWITCH_STEPS) {
+    if (tab) switchRecent(tab.windowId, SWITCH_STEPS[name]);
+    return;
+  }
   // サイトが開いた小さなウィンドウにはタブの並びが無く、ポップアップも出せない。
   if (tab && (await chrome.windows.get(tab.windowId)).type === "normal") await perform(COMMANDS[name], tab);
 });
@@ -301,7 +308,9 @@ chrome.tabs.onAttached.addListener(scheduleSync);
 chrome.tabGroups.onUpdated.addListener(scheduleSync);
 chrome.tabGroups.onMoved.addListener(scheduleSync);
 
-chrome.runtime.onMessage.addListener(({ type, ...params }, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener(({ type, ...params }, sender, sendResponse) => {
+  if (type === "switchTab") void switchTo(params.tabId);
+  if (type === "switcherIcons") sendResponse(iconUrls(sender.tab?.id));
   if (!Object.hasOwn(operations, type)) return false;
   const toError = (error) => ({ error: error.message });
   // 失敗はポップアップに表示する。run まで伝えると、拡張のエラー一覧にも残ってしまう。

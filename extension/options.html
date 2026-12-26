@@ -35,6 +35,21 @@
       </table>
       <p data-msg="shortcutNote"></p>
       <button type="button" id="open-shortcuts" data-msg="openShortcuts"></button>
+      <details id="ctrl-tab">
+        <summary data-msg="ctrlTabHeading"></summary>
+        <p data-msg="ctrlTabNote"></p>
+        <ol>
+          <li><button type="button" id="open-extensions" data-msg="ctrlTabOpen"></button></li>
+          <li id="ctrl-tab-console"></li>
+          <li>
+            <span data-msg="ctrlTabPaste"></span>
+            <code id="ctrl-tab-command"></code>
+            <button type="button" id="copy-command" data-msg="ctrlTabCopy"></button>
+            <span id="copy-status" role="status"></span>
+          </li>
+        </ol>
+        <p data-msg="ctrlTabAfter"></p>
+      </details>
     </section>
 
     <section>
