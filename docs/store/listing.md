@@ -1,6 +1,6 @@
 # Chrome ウェブストアの掲載内容
 
-開発者向けの管理画面に貼り付ける文章の控え。画面や動き、権限を変えたら、ここも直して管理画面に反映する。
+[公開中のページ](https://chromewebstore.google.com/detail/pinned-tabs-groups/mfmphflpfellblbjengclbbmpdlmendc)のために、開発者向けの管理画面に貼り付ける文章の控え。画面や動き、権限を変えたら、ここも直して管理画面に反映する。
 
 ## パッケージ
 
