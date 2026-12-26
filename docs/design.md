@@ -4,7 +4,7 @@ Chrome のタブを、閉じても残り、メモリを食わない「ピン」�
 
 - 作成日: 2026-12-24
 - 状態: 12 章の順にすべて実装済み
-- 配布: ソースを GitHub で公開し、Chrome ウェブストアにも出す予定。それまではフォルダを直接読み込んで使う。タグを付けると、GitHub Actions がストアに上げる zip を作る。ストアへ上げるのは手で行う
+- 配布: ソースを GitHub で、拡張を [Chrome ウェブストア](https://chromewebstore.google.com/detail/pinned-tabs-groups/mfmphflpfellblbjengclbbmpdlmendc)で公開している（2026-12-26 から）。タグを付けると、GitHub Actions がストアに上げる zip を作る。ストアへ上げるのは手で行う
 - 名前: 「Pinned Tabs & Groups」。日本語の画面やストアでも、訳さずに使う
 - 対応する Chrome: 150 以降（タブの右クリックメニューに要る）
 - 前提: Chrome の起動時設定は「前回開いていたページを開く」（理由は 4.5）

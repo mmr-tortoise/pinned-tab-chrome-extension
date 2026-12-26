@@ -9,7 +9,7 @@ Arc- and Dia-style pinned tabs for Chrome. Turn the sites you use every day into
 - When Chrome starts, pins stay suspended and load nothing until you select them
 - The extension never connects to the network
 
-Requires Chrome 150 or later. Tested with Chrome 159. Nothing in it depends on the operating system, so it is meant to work in Chrome on macOS, Windows, and Linux, but it has not been tested on Windows. It is not on the Chrome Web Store yet.
+Requires Chrome 150 or later. Tested with Chrome 159. Nothing in it depends on the operating system, so it is meant to work in Chrome on macOS, Windows, and Linux, but it has not been tested on Windows.
 
 The extension is in Japanese if Chrome is set to Japanese, and in English otherwise.
 
@@ -17,21 +17,27 @@ Shortcuts in this document are for macOS. On Windows and Linux, use `Ctrl` inste
 
 ## Installation
 
-1. Put this repository somewhere you won't move it
-2. Open `chrome://extensions` and turn on "Developer mode" in the top right corner
-3. Choose "Load unpacked" and select the `extension` folder
-4. Click the puzzle piece in the toolbar, find "Pinned Tabs & Groups", and pin it
-5. Open `chrome://settings/onStartup` and choose "Continue where you left off"
-
-Leave Developer mode on. If you turn it off, the extension will be disabled the next time it is reloaded.
+1. Open the [Chrome Web Store](https://chromewebstore.google.com/detail/pinned-tabs-groups/mfmphflpfellblbjengclbbmpdlmendc) and click "Add to Chrome"
+2. Click the puzzle piece in the toolbar, find "Pinned Tabs & Groups", and pin it
+3. Open `chrome://settings/onStartup` and choose "Continue where you left off"
 
 Other startup settings work too, but each time Chrome starts, another copy of the same group is added to Chrome's saved tab groups.
 
 Tabs that are already pinned in Chrome when you install the extension become pins automatically.
 
-### Updating
+Chrome installs new versions automatically.
 
-After you update the repository, click the reload button of "Pinned Tabs & Groups" in `chrome://extensions`. Your pins stay as they are, including the ones that are open.
+### Loading from source
+
+Use this to try changes that are not in the store yet, or to make your own.
+
+1. Put this repository somewhere you won't move it
+2. Open `chrome://extensions` and turn on "Developer mode" in the top right corner. Leave it on. If you turn it off, the extension will be disabled the next time it is reloaded
+3. Choose "Load unpacked" and select the `extension` folder
+
+After you update the repository, click the reload button of "Pinned Tabs & Groups" on the same page. Your pins stay as they are, including the ones that are open.
+
+Chrome treats this as a different extension from the one in the store, so your pins don't carry over. To switch, remove the old one by following "[Before you disable or remove the extension](#before-you-disable-or-remove-the-extension)", then import your pins into the new one. Don't use both at the same time.
 
 ## Usage
 
