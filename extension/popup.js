@@ -280,8 +280,8 @@ suspendAll.onclick = async () => {
   message.textContent = count > 0 ? plural("suspending", count) : msg("nothingToSuspend");
 };
 
-/** text をクリップボードに入れ、そのことだけを伝えて閉じる。 */
-function copy(text) {
+/** text をクリップボードに入れ、done だけを伝えて閉じる。 */
+function copy(text, done) {
   // navigator.clipboard は、開いた直後のポップアップでは使えない（まだ操作の対象になっていないため）。
   document.addEventListener(
     "copy",
@@ -291,7 +291,7 @@ function copy(text) {
     },
     { once: true },
   );
-  message.textContent = msg(document.execCommand("copy") ? "urlCopied" : "copyFailed");
+  message.textContent = document.execCommand("copy") ? done : msg("copyFailed");
   document.body.classList.add("notice");
   setTimeout(() => window.close(), NOTICE_MS);
 }
@@ -303,7 +303,7 @@ async function showRequest() {
   if (!request) return false;
   await chrome.storage.session.remove("popupRequest");
   if (request.copy !== undefined) {
-    copy(request.copy);
+    copy(request.copy, request.message);
     return true;
   }
   newGroupTabs = request.newGroup ?? [];

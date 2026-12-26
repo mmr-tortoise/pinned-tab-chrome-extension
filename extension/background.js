@@ -17,9 +17,10 @@ import {
   saveConfig,
   UNGROUPED_GROUP_ID,
 } from "./lib/config.js";
-import { groupName, msg, plural } from "./lib/i18n.js";
+import { groupName, msg, openFailure, plural } from "./lib/i18n.js";
 import { canSuspend, pickIdlePins, SETTLE_MS } from "./lib/idle.js";
 import { NO_GROUP, normalTabs, passDivider, pickNextTab, UNGROUPED_AREA, withAreas } from "./lib/layout.js";
+import { markdownLink } from "./lib/markdown.js";
 import { findHomeWindow, matchTabs, readStrip, restoreRemoved, withRestoredAreas } from "./lib/reconcile.js";
 import {
   clearSession,
@@ -114,7 +115,7 @@ async function openPopup(windowId, retries = 20) {
  * ポップアップを開き、request の内容を見せる。
  * @param {{ pinId?: string, newGroup?: number[], closeNormal?: boolean, copy?: string, message?: string }} request
  *   pinId は編集欄を開くピン、newGroup は新しい固定グループに入れるタブの ID、closeNormal は通常タブを閉じる確認を出すか、
- *   copy はクリップボードに入れる文、message は伝える文
+ *   copy はクリップボードに入れる文、message は伝える文（copy があれば、コピーできたときに伝える）
  */
 async function showInPopup(windowId, request) {
   // ポップアップのウィンドウの番号は -1 になるので、番号では探せない。別のウィンドウへ移ると閉じるので、あっても 1 つだけ。
@@ -194,12 +195,30 @@ const COMMANDS = {
     const targets = normalTabs(await chrome.tabs.query({ windowId }), session);
     return targets.length > 0 ? { closeNormal: true } : { message: msg("nothingToClose") };
   },
-  "copy-url": async (_session, tabId) => {
+  "return-to-pinned-page": async (session, tabId) => {
+    const { pin } = findPin(await loadConfig(), pinIdOfTab(session, tabId));
     const { url } = await chrome.tabs.get(tabId);
-    const found = isPlaceholder(url) && findPin(await loadConfig(), pinIdOfPlaceholder(url));
-    return { copy: found ? found.pin.url : url };
+    // 代替ページは、自分で元のページを開く。
+    if (isPlaceholder(url)) return undefined;
+    // 同じページを開き直すと、書きかけの内容が消える。
+    if (url === pin.url) return { message: msg("alreadyOnPinnedPage") };
+    await chrome.tabs.update(tabId, { url: pin.url }).catch((error) => {
+      throw new Error(openFailure(pin.url, error));
+    });
+    return undefined;
+  },
+  "copy-url": async (_session, tabId) => ({ copy: (await pageOfTab(tabId)).url, message: msg("urlCopied") }),
+  "copy-markdown": async (_session, tabId) => {
+    const { title, url } = await pageOfTab(tabId);
+    return { copy: markdownLink(title, url), message: msg("markdownCopied") };
   },
 };
+
+/** タブの題名と URL。代替ページを表示しているピンなら、ピンの名前と元のページの URL。 */
+async function pageOfTab(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  return (isPlaceholder(tab.url) && findPin(await loadConfig(), pinIdOfPlaceholder(tab.url))?.pin) || tab;
+}
 
 /**
  * メニューかキーで選ばれた操作をする。

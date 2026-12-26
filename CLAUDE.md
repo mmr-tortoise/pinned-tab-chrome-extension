@@ -46,6 +46,7 @@ Chrome 159 で実際に確認したもの。
 - タブの右クリックメニューの項目（`contextMenus` の `tab`）は、選ばれるまでどのタブか分からない。ピンにだけ出すことはできない。
 - `commands` の `suggested_key` に Chrome が使っているキーを書いても、何も言わずに無視される。割り当ては拡張から変えられず、利用者が `chrome://extensions/shortcuts` で変える。
 - `suggested_key` の `Ctrl` は、macOS では `Cmd` になる。macOS でも Ctrl にするには、`mac` に `MacCtrl` と書く。
+- `Cmd` と `Option`（ほかの OS では `Ctrl` と `Alt`）を組み合わせたキーと、`Enter` は、拡張のショートカットに割り当てられない。
 - `Ctrl+Tab` は Chrome の割り当て画面では入力できない。拡張機能の管理画面で `developerPrivate.updateExtensionCommand` を呼ぶと割り当てられる。
 - `scripting.executeScript` は、拡張自身のページ（設定ページなど）には使えない。そのページに頼んで、自分で実行させる。
 - `activeTab` は、本物のキーやメニューの操作でだけもらえる。テストで `onCommand` を起こしてももらえないので、E2E では `launch` の `hosts` で代わりの権限を足す。

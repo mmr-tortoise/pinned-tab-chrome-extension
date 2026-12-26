@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { launch, listTabs, openFixedGroup, startSite, until } from "./chrome.js";
 
 // 画面なしではキーを押せない。Chrome がキーを受け取ったときと同じイベントを起こす。
-test("キーボードショートカットで、ピンにし、URL をコピーし、通常タブを閉じる確認を出す", { timeout: 40000 }, async (t) => {
+test("キーボードショートカットで、ピンにし、元のページに戻り、URL をコピーし、通常タブを閉じる確認を出す", { timeout: 40000 }, async (t) => {
   const site = await startSite();
   const chrome = await launch({ urls: [`${site.origin}/n1`] });
   t.after(async () => {
@@ -51,9 +51,9 @@ test("キーボードショートカットで、ピンにし、URL をコピー�
   await press("toggle-pins");
   await expectStrip("g1 ─ n1", "もう一度押すと、登録を外す");
 
-  assert.deepEqual(await ask({ copy: `${site.origin}/n1` }), {
-    copied: `${site.origin}/n1`,
-    message: chrome.msg("urlCopied"),
+  assert.deepEqual(await ask({ copy: "コピーする文", message: "伝える文" }), {
+    copied: "コピーする文",
+    message: "伝える文",
     focused: "",
     visible: ["message"],
     left: null,
@@ -62,6 +62,37 @@ test("キーボードショートカットで、ピンにし、URL をコピー�
   assert.equal(confirm.focused, "close-ok", "Enter だけで閉じられる");
   assert.equal(confirm.message, "");
   await expectStrip("g1 ─ n1", "確認に答えるまで、何も閉じない");
+
+  // ポップアップが開くと、本物のクリップボードを書き換えてしまう。開かせず、頼んだことだけを見る。
+  await chrome.run(() => {
+    globalThis.chrome.action.openPopup = async () => {};
+  });
+  const requestOf = async (name) => {
+    await chrome.run(() => globalThis.chrome.storage.session.remove("popupRequest"));
+    await press(name);
+    return until(() => chrome.run(async () => (await globalThis.chrome.storage.session.get("popupRequest")).popupRequest), `${name} の依頼`);
+  };
+  const activate = async (part) => {
+    const { id } = (await listTabs(chrome)).find((tab) => tab.title.includes(part));
+    await chrome.run((id) => globalThis.chrome.tabs.update(id, { active: true }).then(() => {}), id);
+  };
+  const pageOfPin = async () => (await listTabs(chrome)).find((tab) => tab.group === "仕事").url.replace(site.origin, "");
+
+  await activate("n1");
+  assert.deepEqual(await requestOf("copy-url"), { copy: `${site.origin}/n1`, message: chrome.msg("urlCopied") });
+  assert.deepEqual(await requestOf("copy-markdown"), { copy: `[題名 /n1](${site.origin}/n1)`, message: chrome.msg("markdownCopied") });
+  assert.deepEqual(await requestOf("return-to-pinned-page"), { message: chrome.msg("notPin") }, "通常タブは移動させない");
+
+  await activate("g1");
+  await chrome.runInPage(`${site.origin}/g1`, () => {
+    location.href = "/next";
+  });
+  await until(async () => (await pageOfPin()) === "/next", "ピンの中での移動");
+  await press("return-to-pinned-page");
+  await until(async () => (await pageOfPin()) === "/g1", "元のページに戻る");
+  const { length } = site.requests;
+  assert.deepEqual(await requestOf("return-to-pinned-page"), { message: chrome.msg("alreadyOnPinnedPage") });
+  assert.equal(site.requests.length, length, "元のページを表示しているときは、読み込み直さない");
 });
 
 test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, async (t) => {
@@ -69,7 +100,7 @@ test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, 
   t.after(() => chrome.close());
   const rows = await chrome.runInExtensionPage("options.html", async () => {
     const table = /** @type {HTMLTableElement} */ (document.getElementById("shortcuts"));
-    while (table.rows.length < 6) await new Promise((resolve) => setTimeout(resolve, 20));
+    while (table.rows.length < 8) await new Promise((resolve) => setTimeout(resolve, 20));
     return [...table.rows].slice(1).map((row) => [...row.cells].map((cell) => cell.textContent));
   });
   const none = chrome.msg("shortcutNone");
@@ -77,7 +108,9 @@ test("設定ページに、キーの割り当てが出る", { timeout: 30000 }, 
   assert.deepEqual(rows.map(([action, recommended, current]) => [action, current === none ? none : current === recommended]), [
     [chrome.msg("closeNormal"), true],
     [chrome.msg("menuTogglePins"), none],
+    [chrome.msg("returnToPinnedPage"), none],
     [chrome.msg("copyUrl"), none],
+    [chrome.msg("copyMarkdown"), none],
     [chrome.msg("switchRecent"), true],
     [chrome.msg("switchRecentBack"), true],
   ]);

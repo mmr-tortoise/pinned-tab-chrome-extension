@@ -45,7 +45,10 @@ minutes.onchange = async () => {
 const RECOMMENDED_KEYS = {
   "close-normal-tabs": ["⇧⌘K", "Ctrl+Shift+K"],
   "toggle-pins": ["⌘D", "Ctrl+D"],
+  "return-to-pinned-page": ["⇧⌘H", "Ctrl+Shift+H"],
   "copy-url": ["⇧⌘C", "Ctrl+Shift+C"],
+  // Arc と Dia の ⌥⇧⌘C は、Chrome が受け付けない。
+  "copy-markdown": ["⌃⇧C", "Alt+Shift+C"],
   "switch-recent": ["⌃Q", "Ctrl+Q"],
   "switch-recent-back": ["⌃⇧Q", "Ctrl+Shift+Q"],
 };

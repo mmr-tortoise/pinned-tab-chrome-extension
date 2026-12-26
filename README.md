@@ -83,18 +83,22 @@ If you select several tabs before you right-click, "Add to pins / Remove from pi
 
 ### Keyboard shortcuts
 
-These actions can have a shortcut. Except for switching between recent tabs, the suggested keys are the ones Arc uses.
+These actions can have a shortcut. The suggested keys for closing regular tabs, pinning, and copying the URL are the ones Arc uses.
 
 | Action | Suggested key | Set by default |
 |---|---|---|
 | Close all regular tabs | `Cmd+Shift+K` | Yes. It asks before it closes them, and `Enter` confirms |
 | Add to pins / Remove from pins | `Cmd+D` | No. Chrome uses it for bookmarks |
+| Return to pinned page | `Cmd+Shift+H` | No. On macOS, Chrome uses it to open your home page |
 | Copy the URL of this tab | `Cmd+Shift+C` | No. Chrome uses it to inspect elements |
+| Copy this tab as a Markdown link | `Ctrl+Shift+C` on macOS, `Alt+Shift+C` on Windows and Linux | No |
 | Switch to a recently used tab | `Ctrl+Q`, or `Ctrl+Shift+Q` to go backward | Yes. You can change it to `Ctrl+Tab`. See below |
 
 To set or change a key, open "Settings" in the popup and click "Open Chrome's shortcut page". Keys you set there take priority over Chrome's own.
 
 If an action marked "Yes" has no key, another extension was already using it. Set one on the same page.
+
+"Return to pinned page" takes the pin you are viewing back to the page you pinned. Chrome's Back button takes you to where you were.
 
 #### Switch between recently used tabs
 

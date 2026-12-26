@@ -1,7 +1,7 @@
 // 代替ページ。選ばれた状態が続いたら、元のページを開く。
 
 import { findPin, isRegistrableUrl, loadConfig } from "./lib/config.js";
-import { msg } from "./lib/i18n.js";
+import { msg, openFailure } from "./lib/i18n.js";
 import { loadSession } from "./lib/session.js";
 
 // 隣のタブを閉じたとき、Chrome が一瞬だけこのタブを選ぶことがある。それでは開かない。
@@ -48,6 +48,6 @@ async function open(url) {
     const tab = await chrome.tabs.getCurrent();
     await chrome.tabs.update(tab.id, { url });
   } catch (error) {
-    message.textContent = url.startsWith("file:") ? msg("fileBlocked") : msg("openFailed", error.message);
+    message.textContent = openFailure(url, error);
   }
 }
