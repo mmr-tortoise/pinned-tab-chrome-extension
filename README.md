@@ -84,7 +84,7 @@ These actions can have a shortcut. Except for switching between recent tabs, the
 | Close all regular tabs | `Cmd+Shift+K` | Yes. It asks before it closes them, and `Enter` confirms |
 | Add to pins / Remove from pins | `Cmd+D` | No. Chrome uses it for bookmarks |
 | Copy the URL of this tab | `Cmd+Shift+C` | No. Chrome uses it to inspect elements |
-| Switch to a recently used tab | `Option+Q`, or `Option+Shift+Q` to go backward | Yes. You can change it to `Ctrl+Tab`. See below |
+| Switch to a recently used tab | `Ctrl+Q`, or `Ctrl+Shift+Q` to go backward | Yes. You can change it to `Ctrl+Tab`. See below |
 
 To set or change a key, open "Settings" in the popup and click "Open Chrome's shortcut page". Keys you set there take priority over Chrome's own.
 
@@ -92,13 +92,13 @@ If an action marked "Yes" has no key, another extension was already using it. Se
 
 #### Switch between recently used tabs
 
-Hold `Option` (`Alt` on Windows and Linux) and press `Q` to see a list of your loaded tabs, most recently used first. Press `Q` again to move down, and release `Option` to switch. Press it once quickly to go back to the tab you used last, or press `Esc` to cancel. Suspended pins are not in the list.
+Hold `Ctrl` and press `Q` to see a list of your loaded tabs, most recently used first. Press `Q` again to move down, and release `Ctrl` to switch. Press it once quickly to go back to the tab you used last, or press `Esc` to cancel. Suspended pins are not in the list.
 
-- **To use `Ctrl+Tab` as in Arc and Dia,** follow the steps under "Use Ctrl+Tab to switch between recent tabs" in "Settings". You only do this once. It's needed because Chrome's shortcut page doesn't accept this key. Chrome doesn't document this method, so it may stop working someday. On macOS, the key is `Ctrl`, not `Cmd`.
-- **On some pages it switches without showing the list,** such as `chrome://` pages, the Chrome Web Store, and while you're typing in the address bar. Keep holding `Option` or `Ctrl` and press the key again within a second. The list then appears on the page you moved to, and you can keep choosing from there.
+- **To use `Ctrl+Tab` as in Arc and Dia,** follow the steps under "Use Ctrl+Tab to switch between recent tabs" in "Settings". You only do this once. It's needed because Chrome's shortcut page doesn't accept this key. Chrome doesn't document this method, so it may stop working someday.
+- **On some pages it switches without showing the list,** such as `chrome://` pages, the Chrome Web Store, and while you're typing in the address bar. Keep holding `Ctrl` and press the key again within a second. The list then appears on the page you moved to, and you can keep choosing from there.
 - **On a few sites with strict security settings,** the list shows titles without icons.
-- **On Windows and some Linux desktops,** the system uses `Esc` while `Alt` is held. Click outside the list to cancel instead.
-- **On macOS,** you can't type the character that `Option+Q` enters (œ) in Chrome. If you need it, set another key on Chrome's shortcut page.
+- **On macOS, the key is still `Ctrl`, not `Cmd`.** `Cmd+Q` quits Chrome.
+- **On Windows,** pressing `Esc` while you hold `Ctrl` opens the Start menu. Click outside the list to cancel instead.
 
 ### Undo
 

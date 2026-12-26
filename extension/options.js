@@ -46,8 +46,8 @@ const RECOMMENDED_KEYS = {
   "close-normal-tabs": ["⇧⌘K", "Ctrl+Shift+K"],
   "toggle-pins": ["⌘D", "Ctrl+D"],
   "copy-url": ["⇧⌘C", "Ctrl+Shift+C"],
-  "switch-recent": ["⌥Q", "Alt+Q"],
-  "switch-recent-back": ["⌥⇧Q", "Alt+Shift+Q"],
+  "switch-recent": ["⌃Q", "Ctrl+Q"],
+  "switch-recent-back": ["⌃⇧Q", "Ctrl+Shift+Q"],
 };
 
 /** Chrome の割り当て画面では入力できない Ctrl+Tab を、拡張機能の管理画面のコンソールで割り当てるコマンド。 */
