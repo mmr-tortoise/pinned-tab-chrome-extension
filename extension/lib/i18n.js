@@ -13,6 +13,9 @@ const BUILT_IN_NAMES = { [PINNED_GROUP_ID]: "pinnedTabs", [UNGROUPED_GROUP_ID]: 
 /** グループの名前。固定タブとグループなしの名前は、構成には保存せず、表示言語に合わせる。 */
 export const groupName = ({ id, title }) => (id in BUILT_IN_NAMES ? msg(BUILT_IN_NAMES[id]) : title || msg("unnamedGroup"));
 
+/** url を開けなかったときに伝える文。 */
+export const openFailure = (url, error) => (url.startsWith("file:") ? msg("fileBlocked") : msg("openFailed", error.message));
+
 /** HTML の data-msg と data-placeholder に書いた文を入れる。 */
 export function localizePage() {
   document.documentElement.lang = msg("lang");

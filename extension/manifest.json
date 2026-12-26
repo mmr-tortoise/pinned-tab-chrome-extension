@@ -14,7 +14,9 @@
   "commands": {
     "close-normal-tabs": { "description": "__MSG_closeNormal__", "suggested_key": { "default": "Ctrl+Shift+K" } },
     "toggle-pins": { "description": "__MSG_menuTogglePins__" },
+    "return-to-pinned-page": { "description": "__MSG_returnToPinnedPage__" },
     "copy-url": { "description": "__MSG_copyUrl__" },
+    "copy-markdown": { "description": "__MSG_copyMarkdown__" },
     "switch-recent": { "description": "__MSG_switchRecent__", "suggested_key": { "default": "Ctrl+Q", "mac": "MacCtrl+Q" } },
     "switch-recent-back": { "description": "__MSG_switchRecentBack__", "suggested_key": { "default": "Ctrl+Shift+Q", "mac": "MacCtrl+Shift+Q" } }
   },
