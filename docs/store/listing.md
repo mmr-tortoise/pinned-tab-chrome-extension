@@ -49,7 +49,7 @@ When Chrome starts, pinned tabs don't load. Only the ones you select do.
 • It's still the Chrome you know
 Works with tab groups, Chrome's own pinned tabs, and tabs outside groups, in vertical or horizontal tabs.
 • Keyboard shortcuts
-Set up the shortcuts you know from Arc and Dia. Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. Hold Ctrl and press Q to switch between your loaded tabs, most recently used first (you can change it to Ctrl+Tab). You can also set keys to pin a tab and to copy its URL.
+Set up some of the shortcuts you know from Arc and Dia. Close all regular tabs with Cmd+Shift+K or Ctrl+Shift+K. Hold Ctrl and press Q to switch between your loaded tabs, most recently used first (you can change it to Ctrl+Tab by following the steps in Settings). You can also set keys to pin a tab and to copy its URL.
 • Take your setup with you
 Export your pins and settings to a JSON file and import it on another computer.
 
@@ -91,9 +91,9 @@ Cmd+W や Ctrl+W で閉じても、タブは同じ場所に残ります。もう
 - 起動が軽い
 Chrome を起動した直後は、固定したタブを自動では読み込みません。選んだタブだけを読み込むため軽快です。
 - いつもの Chrome のまま使える
-タブグループ、Chrome 標準の固定タブ、通常のタブのいずれにも対応しています。縦タブ・横タブのどちらのレイアウトでも使えます。
+タブグループ、Chrome 標準の固定タブ、グループに入れていないタブのいずれにも対応しています。縦タブ・横タブのどちらのレイアウトでも使えます。
 - キーボード操作に対応
-ArcやDiaで利用できていたショートカットキーを設定可能です。Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。Ctrl を押しながら Q を押すと、起動中のタブを最近使った順に切り替えられます(Ctrl + Tabに変更も可能)。タブの固定や URL コピーへのショートカット割り当ても可能です。
+Arc や Dia でおなじみのショートカットキーの一部を設定できます。Cmd+Shift+K や Ctrl+Shift+K で、一時的なタブをまとめて閉じられます。Ctrl を押しながら Q を押すと、起動中のタブを最近使った順に切り替えられます（設定ページの手順で Ctrl+Tab にも変更可能）。タブの固定や URL コピーへのショートカット割り当ても可能です。
 - 設定を持ち運べる
 登録したタブと設定を JSON ファイルに書き出せるため、別のパソコンへの移行も簡単です。
 
