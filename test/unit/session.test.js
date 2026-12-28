@@ -48,6 +48,14 @@ test("閉じたタブが選ばれていたかは、ウィンドウごとに判�
   assert.equal(tabIdOfPin(s, "a"), null);
 });
 
+test("閉じたときの処理より先にピンを作り直していても、ピンだったと分かる", () => {
+  const s = emptySession();
+  recordActivation(s, 1, 100);
+  s.refilled[1] = { pinId: "a", url: "https://a.test/" };
+  assert.deepEqual(forgetTab(s, 1, 100), { wasActive: true, pin: { pinId: "a", url: "https://a.test/" } });
+  assert.deepEqual(s.refilled, {});
+});
+
 test("休止で変わったタブ ID を付け替える", () => {
   const s = emptySession();
   s.tabs[1] = { pinId: "a", url: "" };

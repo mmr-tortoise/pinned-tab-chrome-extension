@@ -117,7 +117,10 @@ export async function fillPins(config, session, windowId) {
     for (const pin of group.pins) {
       const tab = await getTab(tabIdOfPin(session, pin.id));
       if (!tab) {
-        delete session.tabs[tabIdOfPin(session, pin.id)];
+        // 閉じられたばかりで、onTabClosed がまだ済んでいない。ピンだったと分かるように残す。
+        const closedId = tabIdOfPin(session, pin.id);
+        if (closedId !== null) session.refilled[closedId] = session.tabs[closedId];
+        delete session.tabs[closedId];
         await createPlaceholder(config, session, pin.id, windowId);
       } else if (!isInGroup(group, session, tab, windowId)) {
         await putInGroup(group, session, tab, windowId);
