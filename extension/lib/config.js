@@ -62,6 +62,17 @@ export const createPin = (tab, newId = () => crypto.randomUUID()) => ({
   keepAwake: false,
 });
 
+/**
+ * 名前が URL のままのピンに付ける、ページの題名。付けなくてよいときと、まだ付けられないときは null。
+ * ログイン画面などへ移された後の題名を付けないよう、元のページを表示しているときだけにする。
+ */
+export function titleForPin(pin, { url, title, status }) {
+  if (pin.title !== pin.url || url !== pin.url || status !== "complete") return null;
+  // 題名の無いページでは、Chrome が URL の一部を題名として返す。
+  const name = (title ?? "").replace(/\s+/g, " ").trim();
+  return name && !pin.url.includes(name) ? name : null;
+}
+
 /** Chrome のグループとタブから、固定グループを作る。タブは登録できるものだけを渡す。 */
 export function createGroup({ title = "", color, collapsed }, tabs, newId = () => crypto.randomUUID()) {
   return {

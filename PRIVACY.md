@@ -2,7 +2,7 @@
 
 [日本語](#プライバシーポリシー-pinned-tabs--groups)
 
-Last updated: December 27, 2026
+Last updated: December 28, 2026
 
 **The extension does not send any data anywhere.** Everything it handles stays in the Chrome you use. The developer never receives it.
 
@@ -16,6 +16,8 @@ Last updated: December 27, 2026
 The extension does not read the contents of web pages, what you type, passwords, or cookies. It does not build a history of the sites you visit.
 
 When you use the shortcut to switch between tabs, the extension shows a list of your loaded tabs on top of the page you are viewing. It touches that page only to show the list, and only when you press the shortcut. The page cannot read the titles or icons in the list.
+
+When you choose an Arc or Dia file to import, the extension reads it on your computer and saves only the URLs, names, and groups you import. It does not change the file, and it cannot look for files by itself.
 
 ## Sharing
 
@@ -42,7 +44,7 @@ If this policy changes, the new version will be posted on this page. For questio
 
 # プライバシーポリシー: Pinned Tabs & Groups
 
-最終更新日: 2026 年 12 月 27 日
+最終更新日: 2026 年 12 月 28 日
 
 **この拡張機能は、データをどこにも送信しません。** 扱う情報は、お使いの Chrome の中にとどまります。開発者が受け取ることもありません。
 
@@ -56,6 +58,8 @@ If this policy changes, the new version will be posted on this page. For questio
 ページの中身、入力した内容、パスワード、Cookie は読み取りません。訪れたサイトの履歴も作りません。
 
 タブを切り替えるショートカットを使うと、起動中のタブの一覧を、表示中のページに重ねて出します。ページに触れるのは、ショートカットを押したときに一覧を出すためだけです。一覧の題名とアイコンを、そのページから読み取ることはできません。
+
+Arc や Dia のファイルを選んで取り込むときは、ファイルをパソコンの中で読み、取り込んだものの URL、名前、グループだけを保存します。ファイルは書き換えません。拡張機能が自分でファイルを探すことはできません。
 
 ## 第三者への提供
 

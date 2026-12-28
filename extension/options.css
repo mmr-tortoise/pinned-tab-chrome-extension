@@ -147,6 +147,31 @@ code {
   overflow-wrap: anywhere;
 }
 
+#browsers ul {
+  padding-left: 20px;
+}
+
+#sources {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+#sources legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+#sources label {
+  justify-content: start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+#sources p {
+  margin: 0;
+}
+
 .choice {
   display: grid;
   grid-template-columns: 170px 1fr;

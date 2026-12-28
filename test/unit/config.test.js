@@ -7,6 +7,7 @@ import {
   isRegistrableUrl,
   normalizeUrl,
   pickColor,
+  titleForPin,
 } from "../../extension/lib/config.js";
 
 test("登録できる URL", () => {
@@ -67,4 +68,16 @@ test("新しい固定グループの色は、使っている固定グループ�
   assert.equal(pickColor(withColors(null, null)), "grey");
   assert.equal(pickColor(withColors(null, "grey", "red", null)), "blue");
   assert.equal(pickColor(withColors(...COLORS, "grey", "blue")), "red");
+});
+
+test("名前が URL のままのピンには、元のページを開いたときの題名を付ける", () => {
+  const url = "https://a.test/docs";
+  const nameless = { title: url, url };
+  const tab = { url, title: "  資料 \n 一覧 ", status: "complete" };
+  assert.equal(titleForPin(nameless, tab), "資料 一覧");
+  assert.equal(titleForPin({ title: "自分で付けた名前", url }, tab), null);
+  assert.equal(titleForPin(nameless, { ...tab, url: "https://a.test/login" }), null, "別のページへ移された");
+  assert.equal(titleForPin(nameless, { ...tab, status: "loading" }), null);
+  assert.equal(titleForPin(nameless, { ...tab, title: "a.test/docs" }), null, "題名の無いページ");
+  assert.equal(titleForPin(nameless, { ...tab, title: "" }), null);
 });

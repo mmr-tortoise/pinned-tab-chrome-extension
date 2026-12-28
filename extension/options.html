@@ -58,10 +58,26 @@
       <div class="buttons">
         <button type="button" id="export" data-msg="export"></button>
         <button type="button" id="choose" data-msg="chooseFile"></button>
-        <input type="file" id="file" accept=".json,application/json" hidden>
+        <input type="file" id="file" accept=".json,.md,application/json,text/markdown" hidden>
       </div>
+      <details id="browsers">
+        <summary data-msg="browsersHeading"></summary>
+        <p data-msg="browsersNote"></p>
+        <ul>
+          <li>
+            <span id="arc-file"></span>
+            <code id="arc-path"></code>
+          </li>
+          <li data-msg="diaFile"></li>
+        </ul>
+      </details>
       <div id="preview" hidden>
         <h3></h3>
+        <fieldset id="sources" hidden>
+          <legend data-msg="sourcesHeading"></legend>
+          <div></div>
+          <p id="sources-skipped"></p>
+        </fieldset>
         <ul></ul>
         <div class="choice">
           <button type="button" id="add" data-msg="add"></button>

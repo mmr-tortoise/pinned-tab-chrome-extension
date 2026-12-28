@@ -1,5 +1,6 @@
 // 設定ページ。状態の変更はすべて background.js に頼み、ここでは表示とファイルの読み書きだけを行う。
 
+import { pinsOfSource, readBrowserFile, toExportData } from "./lib/browsers.js";
 import { findPin, isSuspendMinutes, loadConfig } from "./lib/config.js";
 import { groupName, localizePage, msg, plural } from "./lib/i18n.js";
 import { showSwitcher } from "./lib/switcher.js";
@@ -105,7 +106,20 @@ $("export").onclick = async () => {
 // --- インポート ---
 
 const file = $("file");
+/** インポートする JSON。Arc と Dia のファイルを選んだときは、取り込むものを選ぶたびに作り直す。 */
 let text = null;
+
+/** Arc がサイドバーを保存しているファイル。隠しフォルダの中にあるので、場所を示す。 */
+const ARC_PATHS = {
+  mac: "~/Library/Application Support/Arc/StorableSidebar.json",
+  win: "%LOCALAPPDATA%\\Packages\\TheBrowserCompany.Arc_*\\LocalCache\\Local\\Arc\\StorableSidebar.json",
+};
+
+async function showArcPath() {
+  const { os } = await chrome.runtime.getPlatformInfo();
+  $("arc-file").textContent = msg(os === "mac" ? "arcFileMac" : "arcFile");
+  $("arc-path").textContent = ARC_PATHS[os] ?? ARC_PATHS.win;
+}
 
 function closePreview() {
   text = null;
@@ -121,13 +135,44 @@ file.onchange = async () => {
   if (!selected) return;
   report("transfer-status", "");
   try {
-    text = await selected.text();
+    const content = await selected.text();
+    const sources = readBrowserFile(content);
+    if (sources?.length === 0) throw new Error(msg("sourcesEmpty"));
+    if (sources) {
+      showSources(selected.name, sources);
+      text = JSON.stringify(toExportData([]));
+    } else {
+      text = content;
+    }
+    $("sources").hidden = !sources;
     showPreview(selected.name, await loadConfig(), parseImport(text));
   } catch (error) {
     closePreview();
     report("transfer-status", `${msg("importFailed")}\n${error.message}`, true);
   }
 };
+
+const SOURCE_NAMES = { favorites: "sourceFavorites", space: "sourceSpace", profile: "sourceProfile", loose: "sourceLoose" };
+
+/** Arc のスペースや Dia のプロファイルを並べ、選ばれたものだけを取り込む形にする。 */
+function showSources(fileName, sources) {
+  const boxes = sources.map(() => Object.assign(document.createElement("input"), { type: "checkbox" }));
+  const labels = sources.map((source, i) => {
+    const label = document.createElement("label");
+    const name = msg(SOURCE_NAMES[source.kind], source.name || msg("unnamedGroup"));
+    label.append(boxes[i], plural("sourceItem", pinsOfSource(source).length, name));
+    return label;
+  });
+  $("sources").querySelector("div").replaceChildren(...labels);
+  $("sources-skipped").textContent = "";
+  $("sources").onchange = async () => {
+    const chosen = sources.filter((_, i) => boxes[i].checked);
+    const skipped = chosen.reduce((sum, source) => sum + source.skipped, 0);
+    $("sources-skipped").textContent = skipped > 0 ? plural("sourcesSkipped", skipped) : "";
+    text = JSON.stringify(toExportData(chosen));
+    showPreview(fileName, await loadConfig(), parseImport(text));
+  };
+}
 
 const names = (pins) => pins.map((pin) => pin.title).join(msg("separator"));
 
@@ -149,6 +194,8 @@ function showPreview(name, config, imported) {
   ].join("\n");
 
   const change = comparePins(config, replaceConfig(config, imported));
+  // 何も選んでいないのに置き換えると、すべての登録が外れる。
+  $("replace").disabled = total === 0 && !$("sources").hidden;
   $("replace-detail").textContent = [
     msg("replaceDetail", change.kept.length, change.added.length),
     ...(change.removed.length > 0 ? [plural("replaceRemoved", change.removed.length, names(change.removed))] : []),
@@ -200,4 +247,4 @@ chrome.storage.onChanged.addListener(() => {
   if (document.activeElement !== minutes) void showMinutes();
 });
 
-await Promise.all([showMinutes(), showShortcuts()]);
+await Promise.all([showMinutes(), showShortcuts(), showArcPath()]);

@@ -15,6 +15,7 @@ import {
   pickColor,
   PINNED_GROUP_ID,
   saveConfig,
+  titleForPin,
   UNGROUPED_GROUP_ID,
 } from "./lib/config.js";
 import { groupName, msg, openFailure, plural } from "./lib/i18n.js";
@@ -303,6 +304,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
       else if (tab.pinned || tabId === session.dividerId) scheduleSync();
     });
   }
+  if (change.status === "complete" || change.title) run((session) => namePin(session, tabId));
   if (change.status === "complete") {
     run(async (session) => {
       if (isPlaceholder(tab.url) || isDivider(tab.url)) await suspendPlaceholders(run);
@@ -689,6 +691,18 @@ async function applyConfig(session, next, windowId) {
     // 代替ページは読み込み直すと、新しい名前とアイコンになる。
     if (isPlaceholder(tab.url) && (former.title !== pin.title || former.url !== pin.url)) await chrome.tabs.reload(tab.id);
   }
+}
+
+/** 題名が分からないまま登録したピンに、開いたページの題名を付ける。 */
+async function namePin(session, tabId) {
+  if (!session.tabs[tabId]) return;
+  const config = await loadConfig();
+  const found = findPin(config, session.tabs[tabId].pinId);
+  const tab = found && found.pin.title === found.pin.url ? await getTab(tabId) : null;
+  const title = tab && titleForPin(found.pin, tab);
+  if (!title) return;
+  found.pin.title = title;
+  await saveConfig(config);
 }
 
 // --- ポップアップと設定ページからの操作 ---
