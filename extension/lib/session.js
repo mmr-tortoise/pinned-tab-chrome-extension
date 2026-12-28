@@ -7,6 +7,7 @@
 //         グループなしのピンの並びは UNGROUPED_AREA）
 // recent: 選ばれた順（新しいものが先頭）の { tabId, windowId }
 // closed: 閉じられたピンの { pinId, url }（新しいものが先頭）。Cmd+Shift+T の判定に使う
+// refilled: 閉じたときの処理より先に、ピンを作り直したタブの ID → tabs にあった内容
 // skip:   Chrome が自動で選んだだけのタブ。次に届く選択イベントを数えない
 // opened: 固定グループの外へ出したタブの ID → 開いた元のタブの ID（無ければ null）
 // undo:   ピンが減る操作やインポートの直前の { config, message, whole }。「元に戻す」に使う。
@@ -24,6 +25,7 @@
  * @property {Record<string, number>} groups
  * @property {{ tabId: number, windowId: number }[]} recent
  * @property {{ pinId: string, url: string }[]} closed
+ * @property {Record<string, PinTab>} refilled
  * @property {{ tabId: number, until: number } | null} skip
  * @property {Record<string, number | null>} opened
  * @property {{ config: import("./config.js").Config, message: string, whole: boolean } | null} undo
@@ -43,6 +45,7 @@ export const emptySession = () => ({
   groups: {},
   recent: [],
   closed: [],
+  refilled: {},
   skip: null,
   opened: {},
   undo: null,
@@ -120,8 +123,9 @@ export function recordClosed(session, { pinId, url }) {
 export function forgetTab(session, tabId, windowId) {
   const wasActive = session.recent.find((r) => r.windowId === windowId)?.tabId === tabId;
   session.recent = session.recent.filter((r) => r.tabId !== tabId);
-  const pin = session.tabs[tabId] ?? null;
+  const pin = session.tabs[tabId] ?? session.refilled[tabId] ?? null;
   delete session.tabs[tabId];
+  delete session.refilled[tabId];
   delete session.opened[tabId];
   if (session.dividerId === tabId) session.dividerId = null;
   return { wasActive, pin };

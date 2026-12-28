@@ -47,6 +47,33 @@ for (const [name, args] of [
       assert.deepEqual(site.requests, []);
     });
 
+    await t.test("並びの変更を取り込んでいる最中に閉じても、直前のタブへ移る", async () => {
+      // 取り込みは、並びが変わってから 200 ミリ秒後に始まる。始まる前から終わった後までに当たるよう、間隔を変えて繰り返す。
+      const wrong = [];
+      for (let delay = 196; delay <= 220; delay += 4) {
+        await activate((tab) => tab.url.endsWith("/normal"));
+        await activate((tab) => tab.title === "題名 /pin2");
+        await until(async () => (await active()).url === home(2), "ピンの表示");
+        await sleep(300);
+        await chrome.run(
+          async (id, delay) => {
+            const { groupId } = await globalThis.chrome.tabs.get(id);
+            const { color } = await globalThis.chrome.tabGroups.get(groupId);
+            await globalThis.chrome.tabGroups.update(groupId, { color: color === "blue" ? "red" : "blue" });
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            await globalThis.chrome.tabs.remove(id);
+          },
+          (await active()).id,
+          delay,
+        );
+        await until(async () => (await pins())[1]?.discarded, "ピンの休止");
+        await sleep(100);
+        if ((await active()).url !== `${site.origin}/normal`) wrong.push(delay);
+      }
+      assert.deepEqual(wrong, [], "直前のタブへ移らなかった間隔（ミリ秒）");
+      assert.deepEqual((await pins()).map((tab) => tab.title), ["題名 /pin1", "題名 /pin2", "題名 /pin3"]);
+    });
+
     await t.test("すべて閉じても、同じ順番で休止中のピンが残る", async () => {
       site.requests.length = 0;
       await chrome.run((ids) => globalThis.chrome.tabs.remove(ids), (await pins()).map((tab) => tab.id));
