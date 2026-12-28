@@ -37,7 +37,7 @@ Use this to try changes that are not in the store yet, or to make your own.
 
 After you update the repository, click the reload button of "Pinned Tabs & Groups" on the same page. Your pins stay as they are, including the ones that are open.
 
-Chrome treats this as a different extension from the one in the store, so your pins don't carry over. To switch, remove the old one by following "[Before you disable or remove the extension](#before-you-disable-or-remove-the-extension)", then import your pins into the new one. Don't use both at the same time.
+Chrome treats this as a different extension from the one in the store, so your pins don't carry over. To switch, remove the old one by following "[Before you disable or remove the extension](#before-you-disable-or-remove-the-extension)", then import your pins into the new one and choose "Replace current". With "Add to current", the names you gave to pinned tabs and your settings are not carried over. Groups that were open in the old one stay below the "────" tab, so close them if you don't need them. Don't use both extensions at the same time.
 
 ## Usage
 
@@ -121,6 +121,19 @@ If you remove a pin by mistake, choose "Undo" in the popup. You can undo only th
 Each computer has its own configuration. To move it to another computer, or to change many names or the order at once, use the exported JSON file. The format is described in [chapter 6 of the design document](docs/design.md#6-データ) (in Japanese).
 
 **All your pins are lost when you remove the extension.** Export them from time to time.
+
+### Moving from Arc or Dia
+
+In "Settings", click "Choose a file to import" and select one of these files. You can then pick which spaces or profiles to import.
+
+- **Arc:** `StorableSidebar.json`. It is still on your computer even though Arc has been discontinued.
+  - macOS: `~/Library/Application Support/Arc/StorableSidebar.json`. In the file dialog, press `⇧⌘G` and paste this path
+  - Windows: `LocalCache\Local\Arc` inside the folder starting with `TheBrowserCompany.Arc` in `%LOCALAPPDATA%\Packages` (not tested yet)
+- **Dia:** the Markdown file saved with "Export profiles, groups and tabs".
+
+Favorites become pinned tabs, and folders and groups become pinned groups. A folder inside a folder becomes its own group, named "Outer / Inner". Temporary tabs in Arc are not imported.
+
+The Dia file has no page titles, so pins are named by URL at first. Each one gets the page title when you open it for the first time.
 
 ## Before you disable or remove the extension
 
