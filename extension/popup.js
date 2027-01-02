@@ -324,4 +324,16 @@ chrome.storage.onChanged.addListener((changes) => {
   if (!menu.editing) void render();
 });
 
-if (!(await showRequest())) await render();
+/** 前に開いた後に、見ていない通常タブを自動で閉じていたら、件数を 1 度だけ伝える。 */
+async function showAutoClosed() {
+  /** @type {{ autoClosed?: number }} */
+  const { autoClosed } = await chrome.storage.session.get("autoClosed");
+  if (!autoClosed) return;
+  await chrome.storage.session.remove("autoClosed");
+  message.textContent = plural("autoClosed", autoClosed);
+}
+
+if (!(await showRequest())) {
+  await render();
+  await showAutoClosed();
+}

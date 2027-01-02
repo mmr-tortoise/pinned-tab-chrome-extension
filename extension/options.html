@@ -22,6 +22,22 @@
     </section>
 
     <section>
+      <h2 data-msg="closeOldHeading"></h2>
+      <label>
+        <span data-msg="closeOldLabel"></span>
+        <span><input id="hours" type="number" min="1" max="720" step="1" required> <span data-msg="hoursUnit"></span></span>
+      </label>
+      <p data-msg="closeOldNote"></p>
+      <p data-msg="closeOldLost"></p>
+      <p id="hours-state"></p>
+      <div class="buttons">
+        <button type="button" id="hours-apply"></button>
+        <button type="button" id="hours-off" data-msg="turnOff"></button>
+      </div>
+      <p id="hours-status" role="status"></p>
+    </section>
+
+    <section>
       <h2 data-msg="shortcutHeading"></h2>
       <table id="shortcuts">
         <thead>

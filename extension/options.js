@@ -3,6 +3,8 @@
 import { pinsOfSource, readBrowserFile, toExportData } from "./lib/browsers.js";
 import { findPin, isSuspendMinutes, loadConfig } from "./lib/config.js";
 import { groupName, localizePage, msg, plural } from "./lib/i18n.js";
+import { pickOldTabs } from "./lib/idle.js";
+import { emptySession, loadSession } from "./lib/session.js";
 import { showSwitcher } from "./lib/switcher.js";
 import { isPlaceholder, pinIdOfPlaceholder } from "./lib/tabs.js";
 import { addToConfig, comparePins, exportConfig, parseImport, replaceConfig } from "./lib/transfer.js";
@@ -39,6 +41,57 @@ minutes.onchange = async () => {
   const { error } = await send("setSuspendMinutes", { minutes: value });
   report("minutes-status", error ?? msg("saved"), Boolean(error));
 };
+
+// --- 見ていない通常タブを自動で閉じる ---
+
+/** オフのときに、はじめに示す時間。Arc の既定と同じ。 */
+const DEFAULT_CLOSE_HOURS = 12;
+const hours = $("hours");
+/** 今の設定。オフなら 0、まだ読んでいなければ null。 */
+let closeAfterHours = null;
+
+/** 今のタブを読み、設定する時間を渡すと、すぐに閉じることになる通常タブの数を返す関数を作る。 */
+async function oldTabCounter() {
+  const [session, tabs] = await Promise.all([loadSession(), chrome.tabs.query({})]);
+  const pages = tabs.filter((tab) => !isPlaceholder(tab.url));
+  return (hours) => pickOldTabs(session ?? emptySession(), pages, hours).length;
+}
+
+/** 今の設定と、入力されている時間にすると何件を閉じるかを示す。まとめて閉じることがあるので、押すまでは変えない。 */
+async function showHours() {
+  const [{ settings }, countOldTabs] = await Promise.all([loadConfig(), oldTabCounter()]);
+  // ここから先は待たない。待つと、続けて入力したときに、前の時間の件数が残ることがある。
+  if (settings.closeAfterHours !== closeAfterHours) {
+    ({ closeAfterHours } = settings);
+    hours.value = closeAfterHours || DEFAULT_CLOSE_HOURS;
+  }
+  const isOn = closeAfterHours > 0;
+  const isValid = hours.validity.valid;
+  const isChanged = !isValid || hours.valueAsNumber !== closeAfterHours;
+  const count = isValid ? countOldTabs(hours.valueAsNumber) : 0;
+  const effect = count > 0 ? plural("closeOldCount", count) : msg("closeOldNone");
+  $("hours-state").textContent = [
+    isOn ? plural("closeOldOn", closeAfterHours) : msg("closeOldOff"),
+    ...(isChanged ? [isValid ? effect : msg("invalidHours")] : []),
+  ].join("\n");
+  $("hours-apply").textContent = msg(isOn ? "changeHours" : "turnOn");
+  $("hours-apply").hidden = !isChanged;
+  $("hours-apply").disabled = !isValid;
+  $("hours-off").hidden = !isOn;
+}
+
+async function setHours(value) {
+  const { count, error } = await send("setCloseAfterHours", { hours: value });
+  report("hours-status", error ?? (count > 0 ? plural("autoClosed", count) : msg("saved")), Boolean(error));
+  await showHours();
+}
+
+hours.oninput = () => {
+  report("hours-status", "");
+  void showHours();
+};
+$("hours-apply").onclick = () => setHours(hours.valueAsNumber);
+$("hours-off").onclick = () => setHours(0);
 
 // --- キーボードショートカット ---
 
@@ -145,7 +198,7 @@ file.onchange = async () => {
       text = content;
     }
     $("sources").hidden = !sources;
-    showPreview(selected.name, await loadConfig(), parseImport(text));
+    await showPreview(selected.name, await loadConfig(), parseImport(text));
   } catch (error) {
     closePreview();
     report("transfer-status", `${msg("importFailed")}\n${error.message}`, true);
@@ -170,13 +223,13 @@ function showSources(fileName, sources) {
     const skipped = chosen.reduce((sum, source) => sum + source.skipped, 0);
     $("sources-skipped").textContent = skipped > 0 ? plural("sourcesSkipped", skipped) : "";
     text = JSON.stringify(toExportData(chosen));
-    showPreview(fileName, await loadConfig(), parseImport(text));
+    await showPreview(fileName, await loadConfig(), parseImport(text));
   };
 }
 
 const names = (pins) => pins.map((pin) => pin.title).join(msg("separator"));
 
-function showPreview(name, config, imported) {
+async function showPreview(name, config, imported) {
   $("preview").querySelector("h3").textContent = name;
   const items = imported.groups
     .filter((group) => group.pins.length > 0)
@@ -193,12 +246,17 @@ function showPreview(name, config, imported) {
     ...(skipped > 0 ? [plural("addSkipped", skipped)] : []),
   ].join("\n");
 
-  const change = comparePins(config, replaceConfig(config, imported));
+  const replaced = replaceConfig(config, imported);
+  const change = comparePins(config, replaced);
+  const { closeAfterHours: nextHours } = replaced.settings;
+  const closesTabs = nextHours > 0 && nextHours !== config.settings.closeAfterHours;
+  const old = closesTabs ? (await oldTabCounter())(nextHours) : 0;
   // 何も選んでいないのに置き換えると、すべての登録が外れる。
   $("replace").disabled = total === 0 && !$("sources").hidden;
   $("replace-detail").textContent = [
     msg("replaceDetail", change.kept.length, change.added.length),
     ...(change.removed.length > 0 ? [plural("replaceRemoved", change.removed.length, names(change.removed))] : []),
+    ...(closesTabs ? [msg("replaceCloseOld", nextHours, old)] : []),
   ].join("\n");
   $("preview").hidden = false;
 }
@@ -245,6 +303,7 @@ $("release").onclick = async () => {
 
 chrome.storage.onChanged.addListener(() => {
   if (document.activeElement !== minutes) void showMinutes();
+  void showHours();
 });
 
-await Promise.all([showMinutes(), showShortcuts(), showArcPath()]);
+await Promise.all([showMinutes(), showHours(), showShortcuts(), showArcPath()]);

@@ -5,7 +5,8 @@
  * @typedef {{ id: string, title: string, url: string, keepAwake: boolean }} Pin
  * @typedef {{ id: string, title: string, color: `${chrome.tabGroups.Color}` | null, collapsed: boolean, pins: Pin[] }} Group
  *   color が null なのは、Chrome のタブグループではない並び（isBuiltInGroup）だけ
- * @typedef {{ version: 1, settings: { suspendAfterMinutes: number }, groups: Group[] }} Config
+ * @typedef {{ suspendAfterMinutes: number, closeAfterHours: number }} Settings
+ * @typedef {{ version: 1, settings: Settings, groups: Group[] }} Config
  */
 
 /** Chrome のタブグループで使える色。 */
@@ -29,12 +30,15 @@ const ungroupedGroup = () => builtInGroup(UNGROUPED_GROUP_ID);
 /** @returns {Config} */
 export const emptyConfig = () => ({
   version: 1,
-  settings: { suspendAfterMinutes: 30 },
+  settings: { suspendAfterMinutes: 30, closeAfterHours: 0 },
   groups: [pinnedGroup(), ungroupedGroup()],
 });
 
 /** 自動休止までの時間（分）として使える値か。0 は自動で休止しない。 */
 export const isSuspendMinutes = (value) => Number.isInteger(value) && value >= 0 && value <= 1440;
+
+/** 見ていない通常タブを自動で閉じるまでの時間として使える値か。0 は自動で閉じない。 */
+export const isCloseHours = (value) => Number.isInteger(value) && value >= 0 && value <= 720;
 
 /** 元のページとして登録できる URL か。 */
 export function isRegistrableUrl(value) {
@@ -108,6 +112,8 @@ export function findPin(config, pinId) {
 export async function loadConfig() {
   /** @type {{ config?: Config }} */
   const { config = emptyConfig() } = await chrome.storage.local.get("config");
+  // 前の版で保存した構成には、後から増えた設定が無い。
+  config.settings = { ...emptyConfig().settings, ...config.settings };
   if (!config.groups.some((g) => g.id === PINNED_GROUP_ID)) config.groups.unshift(pinnedGroup());
   if (!config.groups.some((g) => g.id === UNGROUPED_GROUP_ID)) config.groups.push(ungroupedGroup());
   return config;

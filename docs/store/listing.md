@@ -135,7 +135,7 @@ Keep the tabs a user chooses in place as pins: a pin stays in the tab strip when
 | `tabs` | `Reads the URL and title of tabs to register the ones the user pins, to tell pins from regular tabs, and to reopen the right page after a pin is closed or Chrome restarts.` |
 | `tabGroups` | `Creates the tab groups that hold the user's pins, keeps their names, colors, and positions, and detects which tabs are in them.` |
 | `storage` | `Saves the user's pins and settings on the user's computer. Only storage.local and storage.session are used.` |
-| `alarms` | `Checks once a minute for pins that have not been used for the time the user set, so that they can be suspended.` |
+| `alarms` | `Checks once a minute for pins that have not been used for the time the user set, so that they can be suspended, and, if the user turns it on, for regular tabs that have not been viewed for the time the user set, so that they can be closed.` |
 | `favicon` | `Shows each site's icon on the tab of a suspended pin, using Chrome's local favicon cache, so that no request is sent to the site.` |
 | `contextMenus` | `Adds items to the right-click menu of tabs to pin or unpin a tab or group and to edit a pin.` |
 | `activeTab` | `When the user presses the shortcut to switch between recently used tabs, gives access to the current page only, so that the list of tabs can be shown on top of it. The page's contents are not read.` |

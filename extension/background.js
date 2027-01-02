@@ -8,6 +8,7 @@ import {
   findPin,
   hasPins,
   isBuiltInGroup,
+  isCloseHours,
   isRegistrableUrl,
   isSuspendMinutes,
   loadConfig,
@@ -19,7 +20,7 @@ import {
   UNGROUPED_GROUP_ID,
 } from "./lib/config.js";
 import { groupName, msg, openFailure, plural } from "./lib/i18n.js";
-import { canSuspend, pickIdlePins, SETTLE_MS } from "./lib/idle.js";
+import { canSuspend, pickIdlePins, pickOldTabs, recordUse, SETTLE_MS } from "./lib/idle.js";
 import { NO_GROUP, normalTabs, passDivider, pickNextTab, UNGROUPED_AREA, withAreas } from "./lib/layout.js";
 import { markdownLink } from "./lib/markdown.js";
 import { findHomeWindow, matchTabs, readStrip, restoreRemoved, withRestoredAreas } from "./lib/reconcile.js";
@@ -254,7 +255,9 @@ void chrome.alarms.get(IDLE_ALARM).then(async (alarm) => {
   if (!alarm) await chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 1 });
 });
 chrome.alarms.onAlarm.addListener(({ name }) => {
-  if (name === IDLE_ALARM) run(suspendIdlePins);
+  if (name !== IDLE_ALARM) return;
+  run(suspendIdlePins);
+  run(async (session) => noteAutoClosed(await closeOldTabs(session)));
 });
 
 let menuQueue = Promise.resolve();
@@ -447,6 +450,39 @@ async function suspendIdlePins(session) {
   const tabs = await openPages();
   await protectPins(config, session, tabs);
   for (const tab of pickIdlePins(config, session, tabs)) await suspendPin(session, tab.id);
+}
+
+// --- 見ていない通常タブを自動で閉じる ---
+
+/** 設定した時間のあいだ見ていない通常タブを閉じ、その件数を返す。 */
+async function closeOldTabs(session) {
+  const { closeAfterHours } = (await loadConfig()).settings;
+  const tabs = await openPages();
+  recordUse(session, tabs);
+  if (closeAfterHours === 0) return 0;
+  let count = 0;
+  for (const { id: oldId } of pickOldTabs(session, tabs, closeAfterHours)) {
+    // 何十件も閉じる間に、利用者が選んだり閉じたりしたものは除く。
+    const tab = await getTab(oldId);
+    if (!tab || tab.active) continue;
+    try {
+      // そのまま閉じると、離脱の確認を出すページが前面に出てくる。休止しておけば、確認は出ない。
+      const { id } = isSuspended(tab) ? tab : await chrome.tabs.discard(tab.id);
+      await chrome.tabs.remove(id);
+      count++;
+    } catch (error) {
+      // タブをドラッグしている間などは閉じられない。次の確認でまた試す。
+      console.warn("Failed to close an old tab", error);
+    }
+  }
+  return count;
+}
+
+/** 自動で閉じた件数を、次にポップアップを開いたときに伝える。まだ伝えていないものがあれば合わせる。 */
+async function noteAutoClosed(count) {
+  if (count === 0) return;
+  const { autoClosed = 0 } = await chrome.storage.session.get("autoClosed");
+  await chrome.storage.session.set({ autoClosed: autoClosed + count });
 }
 
 // --- Chrome 上の操作への対応 ---
@@ -920,6 +956,15 @@ const operations = {
     const config = await loadConfig();
     config.settings.suspendAfterMinutes = minutes;
     await saveConfig(config);
+  },
+
+  /** 見ていない通常タブを自動で閉じるまでの時間を変え、今の対象をすぐに閉じる。その件数を返す。 */
+  async setCloseAfterHours(session, { hours }) {
+    if (!isCloseHours(hours)) throw new Error(msg("invalidHours"));
+    const config = await loadConfig();
+    config.settings.closeAfterHours = hours;
+    await saveConfig(config);
+    return { count: await closeOldTabs(session) };
   },
 
   /** エクスポートされた JSON をインポートする。mode は、今の構成と置き換える "replace" か、加える "add"。 */

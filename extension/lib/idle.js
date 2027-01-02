@@ -1,7 +1,8 @@
-// 自動休止の対象選び。Chrome API を呼ばない純粋関数だけを置く。
+// 自動休止と、見ていない通常タブを自動で閉じるときの対象選び。Chrome API を呼ばない純粋関数だけを置く。
 // tabs には、代替ページを除いたタブを渡す。
 
 import { findPin } from "./config.js";
+import { normalTabs } from "./layout.js";
 
 /**
  * 使い終わってから休止するまでに、最低限空ける時間。Chrome が入力やスクロール位置を記録するまでに
@@ -35,4 +36,29 @@ export function pickIdlePins(config, session, tabs, now = Date.now()) {
     const idle = now - entry.idleSince;
     return (entry.suspendSoon && tab.status === "complete" && idle >= SETTLE_MS) || (limit > 0 && idle >= limit);
   });
+}
+
+const HOUR_MS = 3_600_000;
+
+/** 見えているか。分割表示では、選ばれていないほうのタブも見えている。 */
+const isVisible = (tab, tabs) =>
+  tab.active || (tab.splitViewId >= 0 && tabs.some((t) => t.active && t.splitViewId === tab.splitViewId));
+
+const isInUse = (tab, tabs) => tab.audible || isVisible(tab, tabs);
+
+/**
+ * 見えているタブと、音が鳴っているタブに、今使っていたと記録する。定期的に呼ぶ。
+ * Chrome の lastAccessed は選ばれた時刻なので、それだけで数えると、長く見ていたタブを離れた途端に閉じてしまう。
+ */
+export function recordUse(session, tabs, now = Date.now()) {
+  const entries = tabs.map((tab) => [tab.id, isInUse(tab, tabs) ? now : session.used[tab.id]]);
+  session.used = Object.fromEntries(entries.filter(([, time]) => time !== undefined));
+}
+
+/** hours 時間のあいだ見ていない通常タブを、古い順に返す。この順に閉じると、新しいものから戻せる。 */
+export function pickOldTabs(session, tabs, hours, now = Date.now()) {
+  const usedAt = (tab) => Math.max(tab.lastAccessed ?? now, session.used[tab.id] ?? 0);
+  return normalTabs(tabs, session)
+    .filter((tab) => !isInUse(tab, tabs) && now - usedAt(tab) >= hours * HOUR_MS)
+    .sort((a, b) => usedAt(a) - usedAt(b));
 }

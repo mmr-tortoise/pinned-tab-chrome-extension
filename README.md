@@ -81,6 +81,15 @@ If you select several tabs before you right-click, "Add to pins / Remove from pi
 - Chrome may ask you to confirm if a page has unsaved changes.
 - Press `Cmd+Shift+T` to bring the tabs back one at a time.
 
+#### Closing old tabs automatically
+
+Turn this on in "Settings" to close regular tabs you haven't viewed for 12 hours. You can change the time. It is off at first, and before you turn it on, you see how many tabs will be closed right away.
+
+- Pins, pinned tabs, tabs on screen, and tabs playing sound are never closed. Tabs in groups that are not pinned groups are closed.
+- Time away from your computer, such as nights and weekends, also counts. For some tabs, the count starts over when you restart Chrome.
+- The next time you open the popup, it tells you how many tabs were closed. `Cmd+Shift+T` brings back only the last 25. Open older ones from Chrome's history.
+- **You may lose unsaved work.** Text in ordinary input fields is still there when you bring a tab back. Text in document editors and the like is lost unless the site saves it automatically.
+
 ### Keyboard shortcuts
 
 These actions can have a shortcut. The suggested keys for closing regular tabs, pinning, and copying the URL are the ones Arc uses.
@@ -116,7 +125,7 @@ If you remove a pin by mistake, choose "Undo" in the popup. You can undo only th
 
 ### Settings
 
-"Settings" in the popup lets you change how long to wait before pins are suspended, see your keyboard shortcuts, and export or import your configuration.
+"Settings" in the popup lets you change how long to wait before pins are suspended, choose whether old tabs are closed automatically, see your keyboard shortcuts, and export or import your configuration.
 
 Each computer has its own configuration. To move it to another computer, or to change many names or the order at once, use the exported JSON file. The format is described in [chapter 6 of the design document](docs/design.md#6-データ) (in Japanese).
 
@@ -165,7 +174,7 @@ The extension's own security policy (CSP) blocks all network access from the ext
 | `tabs` | Read the URLs and titles of tabs |
 | `tabGroups` | Create tab groups and set their names and colors |
 | `storage` | Save your pins and settings |
-| `alarms` | Look for unused pins once a minute |
+| `alarms` | Look once a minute for unused pins and, if you turn it on, for regular tabs you haven't viewed |
 | `favicon` | Show site icons on suspended pins |
 | `contextMenus` | Add items to the right-click menu of tabs |
 | `activeTab`, `scripting` | Show the list of recently used tabs on the current page when you press the shortcut |
