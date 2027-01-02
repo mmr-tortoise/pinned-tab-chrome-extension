@@ -1,6 +1,6 @@
 // 構成のエクスポートとインポート。文言のほかは Chrome API を呼ばない純粋関数だけを置く。
 
-import { addGroup, COLORS, isBuiltInGroup, isSuspendMinutes, normalizeUrl, PINNED_GROUP_ID, UNGROUPED_GROUP_ID } from "./config.js";
+import { addGroup, COLORS, isBuiltInGroup, isCloseHours, isSuspendMinutes, normalizeUrl, PINNED_GROUP_ID, UNGROUPED_GROUP_ID } from "./config.js";
 import { msg } from "./i18n.js";
 
 const VERSION = 1;
@@ -11,7 +11,7 @@ export function exportConfig(config) {
   const pinsOf = (id) => toPins(config.groups.find((g) => g.id === id));
   return {
     version: VERSION,
-    settings: { suspendAfterMinutes: config.settings.suspendAfterMinutes },
+    settings: { ...config.settings },
     pinnedTabs: pinsOf(PINNED_GROUP_ID),
     groups: config.groups
       .filter((g) => !isBuiltInGroup(g.id))
@@ -81,10 +81,11 @@ export function parseImport(text) {
   const keys = ["version", "settings", "pinnedTabs", "groups", "ungroupedPins"];
   const { version, settings = {}, pinnedTabs = [], groups = [], ungroupedPins = [] } = readObject(data, msg("importWholeFile"), keys);
   check(version === VERSION, "version", "importBadVersion", VERSION);
-  const { suspendAfterMinutes: minutes } = readObject(settings, "settings", ["suspendAfterMinutes"]);
-  check(minutes === undefined || isSuspendMinutes(minutes), "settings > suspendAfterMinutes", "invalidMinutes");
+  const { suspendAfterMinutes, closeAfterHours } = readObject(settings, "settings", ["suspendAfterMinutes", "closeAfterHours"]);
+  check(suspendAfterMinutes === undefined || isSuspendMinutes(suspendAfterMinutes), "settings > suspendAfterMinutes", "invalidMinutes");
+  check(closeAfterHours === undefined || isCloseHours(closeAfterHours), "settings > closeAfterHours", "importBadHours");
   return {
-    settings: minutes === undefined ? {} : { suspendAfterMinutes: minutes },
+    settings,
     groups: [
       { id: PINNED_GROUP_ID, pins: readList(pinnedTabs, "pinnedTabs", readPin) },
       ...readList(groups, "groups", readGroup).filter((g) => g.pins.length > 0),

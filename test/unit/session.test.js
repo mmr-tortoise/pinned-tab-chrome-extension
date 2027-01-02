@@ -17,6 +17,17 @@ test("選んだ順に記録し、同じタブは 1 件にまとめる", () => {
   assert.deepEqual(ids(s), [1, 2]);
 });
 
+test("別のタブが選ばれたら、それまで見ていたタブに離れた時刻を残す", () => {
+  const s = emptySession();
+  recordActivation(s, 1, 100, 0);
+  recordActivation(s, 2, 200, 5);
+  assert.deepEqual(s.used, {}, "別のウィンドウのタブは、見えたまま");
+  recordActivation(s, 3, 100, 9);
+  assert.deepEqual(s.used, { 1: 9 });
+  replaceTabId(s, 4, 1);
+  assert.deepEqual(s.used, { 4: 9 }, "休止で ID が変わっても引き継ぐ");
+});
+
 test("Chrome が自動で選んだだけのタブは、1 回だけ数えない", () => {
   const s = emptySession();
   recordActivation(s, 1, 100, 0);

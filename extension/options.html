@@ -22,6 +22,22 @@
     </section>
 
     <section>
+      <h2 data-msg="closeOldHeading"></h2>
+      <label>
+        <span data-msg="closeOldLabel"></span>
+        <span><input id="hours" type="number" min="1" max="720" step="1" required> <span data-msg="hoursUnit"></span></span>
+      </label>
+      <p data-msg="closeOldNote"></p>
+      <p data-msg="closeOldLost"></p>
+      <p id="hours-state"></p>
+      <div class="buttons">
+        <button type="button" id="hours-apply"></button>
+        <button type="button" id="hours-off" data-msg="turnOff"></button>
+      </div>
+      <p id="hours-status" role="status"></p>
+    </section>
+
+    <section>
       <h2 data-msg="shortcutHeading"></h2>
       <table id="shortcuts">
         <thead>
@@ -58,10 +74,26 @@
       <div class="buttons">
         <button type="button" id="export" data-msg="export"></button>
         <button type="button" id="choose" data-msg="chooseFile"></button>
-        <input type="file" id="file" accept=".json,application/json" hidden>
+        <input type="file" id="file" accept=".json,.md,application/json,text/markdown" hidden>
       </div>
+      <details id="browsers">
+        <summary data-msg="browsersHeading"></summary>
+        <p data-msg="browsersNote"></p>
+        <ul>
+          <li>
+            <span id="arc-file"></span>
+            <code id="arc-path"></code>
+          </li>
+          <li data-msg="diaFile"></li>
+        </ul>
+      </details>
       <div id="preview" hidden>
         <h3></h3>
+        <fieldset id="sources" hidden>
+          <legend data-msg="sourcesHeading"></legend>
+          <div></div>
+          <p id="sources-skipped"></p>
+        </fieldset>
         <ul></ul>
         <div class="choice">
           <button type="button" id="add" data-msg="add"></button>

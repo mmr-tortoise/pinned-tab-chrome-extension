@@ -11,7 +11,7 @@ const builtIn = (id, title, ...pins) => ({ id, title, color: null, collapsed: fa
 const group = (id, title, ...pins) => ({ id, title, color: "blue", collapsed: false, pins });
 const config = {
   version: 1,
-  settings: { suspendAfterMinutes: 30 },
+  settings: { suspendAfterMinutes: 30, closeAfterHours: 12 },
   groups: [
     builtIn("pinned", "固定タブ", pin("p")),
     group("g1", "仕事", pin("a"), pin("b", { keepAwake: true })),
@@ -55,12 +55,13 @@ test("置き換え: 名前、順番、グループを変えても、URL が同�
     work.pins = [{ ...work.pins[1], title: "ビー" }, dev.pins[0], { url: "new.test" }];
     data.groups = [{ title: "空", pins: [] }, work];
     data.pinnedTabs = [];
-    data.settings.suspendAfterMinutes = 0;
+    data.settings = { suspendAfterMinutes: 0 };
   });
   const next = replaceConfig(config, imported, newIds());
   assert.equal(shape(next), "pinned: g1:b+d+new1 ungrouped:u");
   assert.deepEqual(next.groups[1].pins[0], pin("b", { title: "ビー", keepAwake: true }));
   assert.deepEqual([next.groups[0].title, next.groups[1].title, next.settings.suspendAfterMinutes], ["固定タブ", "しごと", 0]);
+  assert.equal(next.settings.closeAfterHours, 12, "省略した設定は、今のままになる");
   const { added, removed, kept } = comparePins(config, next);
   assert.deepEqual([added, removed, kept].map((pins) => pins.map((p) => p.id)), [["new1"], ["p", "a"], ["b", "d", "u"]]);
 });
@@ -109,6 +110,8 @@ test("インポート: 不正なら、場所と理由を示して断る", () => 
     ['{"version":1,"group":[]}', /知らない項目「group」/],
     ['{"version":1,"settings":{"suspendAfterMinutes":1.5}}', /^settings > suspendAfterMinutes: /],
     ['{"version":1,"settings":{"suspendAfterMinutes":-1}}', /^settings > suspendAfterMinutes: /],
+    ['{"version":1,"settings":{"closeAfterHours":721}}', /^settings > closeAfterHours: /],
+    ['{"version":1,"settings":{"closeAfterHours":null}}', /^settings > closeAfterHours: /],
     ['{"version":1,"groups":{}}', /^groups: \[ \]/],
     ['{"version":1,"groups":[{"title":1}]}', /^groups #1: title/],
     ['{"version":1,"groups":[{"color":"black"}]}', /^groups #1: 使えない色「black」です。grey、blue、/],

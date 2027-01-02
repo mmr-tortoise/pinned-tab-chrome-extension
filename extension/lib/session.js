@@ -9,6 +9,7 @@
 // closed: 閉じられたピンの { pinId, url }（新しいものが先頭）。Cmd+Shift+T の判定に使う
 // skip:   Chrome が自動で選んだだけのタブ。次に届く選択イベントを数えない
 // opened: 固定グループの外へ出したタブの ID → 開いた元のタブの ID（無ければ null）
+// used:   タブ ID → 最後に見えていたか、音が鳴っていた時刻。見ていない通常タブを閉じる判定に使う
 // undo:   ピンが減る操作やインポートの直前の { config, message, whole }。「元に戻す」に使う。
 //         message は何をしたかの説明、whole は外したピンだけでなく、構成をすべて戻すか
 // windowId: ピンを置いているウィンドウ。ほかのウィンドウの固定タブは、ピンとして扱わない
@@ -26,6 +27,7 @@
  * @property {{ pinId: string, url: string }[]} closed
  * @property {{ tabId: number, until: number } | null} skip
  * @property {Record<string, number | null>} opened
+ * @property {Record<string, number>} used
  * @property {{ config: import("./config.js").Config, message: string, whole: boolean } | null} undo
  * @property {number | null} windowId
  * @property {number | null} dividerId
@@ -45,6 +47,7 @@ export const emptySession = () => ({
   closed: [],
   skip: null,
   opened: {},
+  used: {},
   undo: null,
   windowId: null,
   dividerId: null,
@@ -100,6 +103,7 @@ export function recordActivation(session, tabId, windowId, now = Date.now()) {
   session.skip = null;
   if (skip?.tabId === tabId && now < skip.until) return;
   const previous = session.recent.find((r) => r.windowId === windowId)?.tabId;
+  if (previous !== undefined) session.used[previous] = now;
   if (session.tabs[previous]) session.tabs[previous].idleSince = now;
   if (session.tabs[tabId]) {
     const { pinId, url } = session.tabs[tabId];
@@ -130,7 +134,7 @@ export function forgetTab(session, tabId, windowId) {
 /** 休止でタブ ID が変わったときに付け替える。 */
 export function replaceTabId(session, addedId, removedId) {
   if (session.dividerId === removedId) session.dividerId = addedId;
-  for (const byTabId of [session.tabs, session.opened]) {
+  for (const byTabId of [session.tabs, session.opened, session.used]) {
     if (removedId in byTabId) {
       byTabId[addedId] = byTabId[removedId];
       delete byTabId[removedId];

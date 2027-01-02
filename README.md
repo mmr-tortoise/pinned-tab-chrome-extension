@@ -37,7 +37,7 @@ Use this to try changes that are not in the store yet, or to make your own.
 
 After you update the repository, click the reload button of "Pinned Tabs & Groups" on the same page. Your pins stay as they are, including the ones that are open.
 
-Chrome treats this as a different extension from the one in the store, so your pins don't carry over. To switch, remove the old one by following "[Before you disable or remove the extension](#before-you-disable-or-remove-the-extension)", then import your pins into the new one. Don't use both at the same time.
+Chrome treats this as a different extension from the one in the store, so your pins don't carry over. To switch, remove the old one by following "[Before you disable or remove the extension](#before-you-disable-or-remove-the-extension)", then import your pins into the new one and choose "Replace current". With "Add to current", the names you gave to pinned tabs and your settings are not carried over. Groups that were open in the old one stay below the "────" tab, so close them if you don't need them. Don't use both extensions at the same time.
 
 ## Usage
 
@@ -81,6 +81,15 @@ If you select several tabs before you right-click, "Add to pins / Remove from pi
 - Chrome may ask you to confirm if a page has unsaved changes.
 - Press `Cmd+Shift+T` to bring the tabs back one at a time.
 
+#### Closing old tabs automatically
+
+Turn this on in "Settings" to close regular tabs you haven't viewed for 12 hours. You can change the time. It is off at first, and before you turn it on, you see how many tabs will be closed right away.
+
+- Pins, pinned tabs, tabs on screen, and tabs playing sound are never closed. Tabs in groups that are not pinned groups are closed.
+- Time away from your computer, such as nights and weekends, also counts. For some tabs, the count starts over when you restart Chrome.
+- The next time you open the popup, it tells you how many tabs were closed. `Cmd+Shift+T` brings back only the last 25. Open older ones from Chrome's history.
+- **You may lose unsaved work.** Text in ordinary input fields is still there when you bring a tab back. Text in document editors and the like is lost unless the site saves it automatically.
+
 ### Keyboard shortcuts
 
 These actions can have a shortcut. The suggested keys for closing regular tabs, pinning, and copying the URL are the ones Arc uses.
@@ -116,11 +125,24 @@ If you remove a pin by mistake, choose "Undo" in the popup. You can undo only th
 
 ### Settings
 
-"Settings" in the popup lets you change how long to wait before pins are suspended, see your keyboard shortcuts, and export or import your configuration.
+"Settings" in the popup lets you change how long to wait before pins are suspended, choose whether old tabs are closed automatically, see your keyboard shortcuts, and export or import your configuration.
 
 Each computer has its own configuration. To move it to another computer, or to change many names or the order at once, use the exported JSON file. The format is described in [chapter 6 of the design document](docs/design.md#6-データ) (in Japanese).
 
 **All your pins are lost when you remove the extension.** Export them from time to time.
+
+### Moving from Arc or Dia
+
+In "Settings", click "Choose a file to import" and select one of these files. You can then pick which spaces or profiles to import.
+
+- **Arc:** `StorableSidebar.json`. It is still on your computer even though Arc has been discontinued.
+  - macOS: `~/Library/Application Support/Arc/StorableSidebar.json`. In the file dialog, press `⇧⌘G` and paste this path
+  - Windows: `LocalCache\Local\Arc` inside the folder starting with `TheBrowserCompany.Arc` in `%LOCALAPPDATA%\Packages` (not tested yet)
+- **Dia:** the Markdown file saved with "Export profiles, groups and tabs".
+
+Favorites become pinned tabs, and folders and groups become pinned groups. A folder inside a folder becomes its own group, named "Outer / Inner". Temporary tabs in Arc are not imported.
+
+The Dia file has no page titles, so pins are named by URL at first. Each one gets the page title when you open it for the first time.
 
 ## Before you disable or remove the extension
 
@@ -152,7 +174,7 @@ The extension's own security policy (CSP) blocks all network access from the ext
 | `tabs` | Read the URLs and titles of tabs |
 | `tabGroups` | Create tab groups and set their names and colors |
 | `storage` | Save your pins and settings |
-| `alarms` | Look for unused pins once a minute |
+| `alarms` | Look once a minute for unused pins and, if you turn it on, for regular tabs you haven't viewed |
 | `favicon` | Show site icons on suspended pins |
 | `contextMenus` | Add items to the right-click menu of tabs |
 | `activeTab`, `scripting` | Show the list of recently used tabs on the current page when you press the shortcut |
